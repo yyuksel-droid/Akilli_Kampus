@@ -27,6 +27,7 @@
       "index.html",
       "*.js",
       "*.css",
+      "gtu-logo.svg",
       "runtime.config.json"
     ],
     "mac": {
