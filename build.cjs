@@ -30,6 +30,14 @@ function render(el){
  if(Array.isArray(el))return el.map(render).join(' ')
  if(!el||typeof el!=='object')return el??''
  if(el.props?.title==='Ayrı pencerede aç')el.props.onClick()
+ if(el.type===infoButton){
+  const info=getInfo({...el.props,name:String(el.props.name)},scope)
+  assert.ok(!info.text.startsWith('Seçili dönemdeki geçerli'),String(el.props.name))
+  for(const field of ['text','unit','kind','origin','cadence','interval']){
+   assert.ok(info[field],String(el.props.name)+' / '+field)
+   assert.doesNotMatch(info[field],/undefined|NaN|Infinity/)
+  }
+ }
  if(typeof el.type==='function')return render(el.type(el.props))
  if(el.type===runProvider)scope=el.props.value
  if(el.props.className==='plot')plots++
@@ -37,6 +45,8 @@ function render(el){
  return render(el.props.children)
 }
 const runProvider=run('Timeline.Provider')
+const infoButton=run('InfoButton')
+const getInfo=run('measurementInfo')
 const tabs=run('tabs')
 function toggleTheme(expected){
  const tree=run('App()')
@@ -129,6 +139,13 @@ for(const [hours,,stride] of run('periods')){
  console.log(hours+' sa · '+tabs.length+' pano doğrulandı')
 }
 // Render the data-dependent chart as well as the initial offline view.
+const liveScope={page:0,data:{live:true,hours:168,stride:12}}
+const tempInfo=getInfo({name:'Sıcaklık',unit:'°C'},liveScope)
+assert.equal(tempInfo.kind,'Canlı')
+assert.equal(tempInfo.interval,'1 saat')
+assert.match(tempInfo.origin,/sicaklik/)
+assert.equal(getInfo({name:'Sis',event:true},{...liveScope,page:2}).kind,'Veri yok')
+assert.match(getInfo({name:'İnce partikül payı',unit:'%'},{...liveScope,page:1}).kind,/Türetilmiş/)
 const useState=R.useState
 const forecast={ready:true,trainedAt:end,lastObserved:{temp:end},totalSamples:72,
  series:{temp:[1,2,3].map(i=>({timestamp:end+i*3600000,value:i,lower:i-1,upper:i+1}))}}

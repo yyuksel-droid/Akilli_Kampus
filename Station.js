@@ -3,10 +3,12 @@ const eventsByGroup={
  'Görüş, nem ve sıcaklık':'Sis|Pus / duman (kuru)|Çiy|Kırağı / zirai don|Sıcak stresi|Soğuk stresi|Yangın riski',
  'Kirlilik ve atmosfer':'Durgun hava / inversiyon şüphesi|Toz taşınımı|Kömür / odun dumanı|Trafik piki|Fotokimyasal ozon|Sanayi / baca etkisi|Yakın yanma kaynağı|Yağmurla temizlenme|Rüzgârla temizlenme|Rüzgârla toz kalkması|Durgun havada HKİ kötüleşmesi',
  'Sensör tutarlılığı':'Yağış sensörü şüpheli|Nem kaynaklı PM sapması|Partikül sırası bozuk|Işık sensörü şüpheli|Veri kesildi|Donmuş değer'}
-function matrix(title,columns,rows){
+function matrix(title,columns,rows,metadata={}){
  return h('div',{className:'matrix',key:title},h('table',null,h('caption',null,title),
  h('thead',null,h('tr',null,columns.map(c=>h('th',{key:c},c)))),
- h('tbody',null,rows.map(row=>h('tr',{key:row[0]},row.map((v,i)=>h('td',{key:i},typeof v==='number'?v.toLocaleString('tr-TR',{maximumFractionDigits:5}):v??'—')))))))
+ h('tbody',null,rows.map((row,index)=>h('tr',{key:row[0]+'-'+index},row.map((v,i)=>h('td',{key:i},typeof v==='number'?v.toLocaleString('tr-TR',{maximumFractionDigits:5}):v??'—',i===0&&h(InfoButton,{
+   name:row[0],unit:columns[1]==='Birim'?row[1]:columns[3]==='Birim'?row[3]:'',columns,row,...metadata
+  }))))))))
 }
 
 const h=React.createElement
@@ -96,16 +98,18 @@ function simulation(hours,end){
 
 const Timeline=React.createContext(null)
 const series=(label,values,color=0)=>({label,values,color:colors[color]||color})
-function Box(title,...children){return h('section',{className:'panel',key:title},h('h2',null,title),...children)}
+function Box(title,...children){
+ return h('section',{className:'panel',key:title},h('h2',null,title),...children)
+}
 function Split(...children){return h('div',{className:'split'},...children)}
 function SelectBar({items,choice,change}){
  return h('div',{className:'switches'},items.map((item,i)=>h('button',{key:item,'aria-pressed':i===choice,onClick:()=>change(i)},item)))
 }
-function Bars({rows,max}){
+function Bars({rows,max,metadata={}}){
  const vals=rows.map(r=>r[1]).filter(Number.isFinite)
  const top=max||Math.max(0,...vals)||1
  return h('div',{className:'bars'},rows.map(([label,value,color=0,detail])=>
-  h('div',{key:label},h('span',null,label),h('div',{className:'rail'},h('i',{style:{background:colors[color],width:(Number.isFinite(value)?Math.max(0,100*value/top):0)+'%'}})),h('b',null,detail??fmt(value)))))
+  h('div',{key:label},h('span',null,label,h(InfoButton,{name:label,bar:true,...metadata})),h('div',{className:'rail'},h('i',{style:{background:colors[color],width:(Number.isFinite(value)?Math.max(0,100*value/top):0)+'%'}})),h('b',null,detail??fmt(value)))))
 }
 function spark(a,color){
  const valid=a.filter(Number.isFinite)
@@ -116,13 +120,13 @@ function spark(a,color){
  h('polygon',{points:'0,30 '+pts+' 160,30',fill:color,opacity:.09}),
  h('polyline',{points:pts,fill:'none',stroke:color,strokeWidth:1.7,vectorEffect:'non-scaling-stroke',strokeLinejoin:'round'}))
 }
-function Metrics({rows}){
+function Metrics({rows,metadata={}}){
  return h('div',{className:'metrics',style:{'--count':rows.length}},rows.map(([name,a,unit,color=0,note,value,d=2])=>{
   const valid=a.filter(Number.isFinite)
   const latest=valid.length?valid.at(-1):NaN
   const diff=valid.length>1?latest-valid[0]:NaN
   const trend=!Number.isFinite(diff)?'Ölçüm bekleniyor':fmt(Math.abs(diff),d)==='0'?'Net değişim yok':(diff>0?'↑ +':'↓ −')+fmt(Math.abs(diff),d)+' '+unit
-  return h('section',{key:name},h('div',{className:'metricLabel'},h('i',{style:{background:colors[color]}}),name),
+  return h('section',{key:name},h('div',{className:'metricLabel'},h('i',{style:{background:colors[color]}}),name,h(InfoButton,{name,unit,...metadata})),
    h('strong',null,value??fmt(latest,d),h('small',null,' '+unit)),spark(a,colors[color]),h('small',{title:note??'İlk değere göre net değişim'},note??trend))
  }))
 }
@@ -173,7 +177,7 @@ function Chart({choice,title,lines,unit='',bars=false,digits=2,zero=false,thresh
   return ()=>obs.disconnect()
  },[expanded,hasData])
  React.useLayoutEffect(()=>{if(!hasData&&expanded)expand(false)},[hasData,expanded])
- if(!hasData)return h('section',{className:'panel graph'},h('div',{className:'chartHeader'},h('h2',null,title,unit&&h('small',null,unit)),h(DetachButton,{title,choice})),h('p',null,'Bu aralıkta ölçüm bulunamadı.'))
+ if(!hasData)return h('section',{className:'panel graph'},h('div',{className:'chartHeader'},h('h2',null,title,unit&&h('small',null,unit)),h(InfoButton,{name:title,unit,lines}),h(DetachButton,{title,choice})),h('p',null,'Bu aralıkta ölçüm bulunamadı.'))
  const low=Math.min(...all),high=Math.max(...all)
  const pad=high===low?Math.abs(low)*.08||1:(high-low)*.09
  const min=bars||zero?0:low>=0?Math.max(0,low-pad):low-pad
@@ -197,7 +201,7 @@ function Chart({choice,title,lines,unit='',bars=false,digits=2,zero=false,thresh
   hide(hidden.includes(i)?hidden.filter(j=>j!==i):visible.length===1?[]:[...hidden,i])
  }
  const body=h(React.Fragment,null,
-  h('div',{className:'chartHeader'},h('h2',null,title,unit&&h('small',null,unit)),expanded&&h('span',{className:data.live?'badge live':'badge'},data.live?'Canlı':'Simülasyon'),
+  h('div',{className:'chartHeader'},h('h2',null,title,unit&&h('small',null,unit)),h(InfoButton,{name:title,unit,lines}),expanded&&h('span',{className:data.live?'badge live':'badge'},data.live?'Canlı':'Simülasyon'),
    h(DetachButton,{title,choice}),
    h('button',{className:'enlarge',title:expanded?'Kapat':'Grafiği pencereye sığdır','aria-label':expanded?'Kapat':title+' grafiğini büyüt',onClick:()=>{leave();expand(!expanded)}},icon(expanded?'M6 6l12 12M6 18L18 6':'M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6',16))),
   h('div',{className:'legend'},lines.map(({label,values,color},i)=>h('button',{key:label,disabled:lines.length===1,'aria-pressed':!hidden.includes(i),onClick:()=>toggle(i)},

@@ -33,7 +33,7 @@ function Movement({data:d,choice}){
  h(Metrics,{rows:[totalCard('Toplam yaya',walk,0),totalCard('Toplam araç',car,1),peakCard('En yoğun aralık · Yaya',walk,2),peakCard('En yoğun aralık · Araç',car,3)]}),
  chart('Geçiş sayıları',interval+' başına',[series('Yaya',walk),series('Araç',car,1)],{choice:selected,bars:true,integer:true}),
  Split(chart('Yaya geçişleri',interval,points('walk'),{choice:selected,zero:true,integer:true}),chart('Araç geçişleri',interval,points('car'),{choice:selected,zero:true,integer:true})),
- Split(Box('Toplam yaya geçişi',h(Bars,{rows:ranking('walk')})),Box('Toplam araç geçişi',h(Bars,{rows:ranking('car')}))),
+ Split(Box('Toplam yaya geçişi',h(Bars,{metadata:{passage:'yaya'},rows:ranking('walk')})),Box('Toplam araç geçişi',h(Bars,{metadata:{passage:'araç'},rows:ranking('car')}))),
  chart('Son kaydın yaşı','ms',points('age'),{choice:selected}),
  matrix('Seçili aralık · Sayım özeti',['Nokta','Kayıt yaşı','Yaya','Araç','Yaya maks. / ort. ('+interval+')','Araç maks. / ort. ('+interval+')'],
  indices.map(i=>[sites[i],fmt(last(d['age'+i]))+' ms',fmt(completeCount(d['walk'+i])),fmt(completeCount(d['car'+i])),stats5(detail('walk',i)),stats5(detail('car',i))])),

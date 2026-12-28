@@ -15,7 +15,7 @@ function Weather({data:d}){
  h('div',{className:'feature'},graph('Sıcaklık ve çiy noktası','°C',['temp','dew','feel']),
  Box('Rüzgâr yönü',h('div',{className:'wind'},h('div',{className:'compass'},
  ['K','D','G','B'].map(n=>h('b',{key:n},n)),h('div',{style:{transform:'rotate('+dir+'deg)'}},h('i'),h('i'))),
- h('div',null,h('strong',null,bearing+' · '+fmt(dir,0)+'°'),h('p',null,'Hız '+fmt(last(d.wind))+' m/s'),h('p',null,'Hamle '+fmt(last(d.gust))+' m/s'))))),
+ h('div',null,h('strong',null,bearing+' · '+fmt(dir,0)+'°',h(InfoButton,{name:'Yön',unit:'°'})),h('p',null,'Hız '+fmt(last(d.wind))+' m/s'),h('p',null,'Hamle '+fmt(last(d.gust))+' m/s'))))),
  Split(graph('Bağıl nem','%',['hum'],{ceiling:100}),graph('Basınç','hPa',['pressure','sea'])),
  Split(graph('Rüzgâr hızı','m/s',['wind','gust','low'],{zero:true}),graph('Rüzgâr yönü','°',['dir','minDir','maxDir'],{zero:true,ceiling:360})),
  Split(graph('Yağış şiddeti','mm/sa',['rain'],{bars:true}),graph('Aydınlık','lx',['light'],{zero:true})),
@@ -51,7 +51,7 @@ function ApiReadings({hours}){
   const scale=(k==='karisim_orani_w'||k==='ozgul_nem_q')?1000:1
   const values=(result.data[k]||[]).map(([t,v])=>[t,v*scale]),point=last(values)
   return [name,point?stamp(point[0]):'—',point?.[1],unit,point?spark(values.map(v=>v[1]),colors[0]):'—']
- })))
+ }),{station:true}))
 }
 
 

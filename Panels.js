@@ -34,7 +34,7 @@ function Conversion({data:d,choice}){
  Split(chart(gases[i][0]+' · Ham sensör','ppm',[series('Ham ölçüm',ppm)],{choice:i,digits:i===4?2:5}),
  chart('Kütle konsantrasyonu',mass,[series('Anlık P-T',pt,1),series('NŞA',std,2)],{choice:i})),
  Split(chart('Hat ve formül farkı','%',[series('Bağıl fark',delta(line,pt),3)],{choice:i,digits:3,caption:'Örnek hat değeri ile formül sonucunun yüzde farkı.'}),
- Box('Molar hacim · L/mol',h(Bars,{rows:[['İstasyon',last(d.volume),1],['NŞA',22.414,2],['25 °C',24.45,3]]}),
+ Box('Molar hacim · L/mol',h(Bars,{metadata:{molar:true},rows:[['İstasyon',last(d.volume),1],['NŞA',22.414,2],['25 °C',24.45,3]]}),
  h('p',null,'Konsantrasyon (µg/m³) = ppm × molar kütle × 1.000 / molar hacim'),
  h('p',null,gases[i][0]+' · '+fmt(gases[i][2],3)+' g/mol'))),
  matrix('Dönüşüm kontrolü · Son örnek',['Gaz','ppm','g/mol','Anlık '+mass,'NŞA '+mass,'Fark %','Hat farkı %','Alt HKİ'],gases.map(([name,,m],j)=>{
@@ -50,13 +50,13 @@ function Air({data:d}){
  const parts=['PM10','O₃','NO₂','SO₂','CO'].map((k,i)=>series(k,d['idx'+i],i))
  const rows=[['Ulusal HKİ',d.hki,'',0,bands[index]],['NŞA',d.norm,'HKİ',1],['PM2.5',d.pm25,mass,2],['PM10',d.pm10,mass,3]]
  return h(ChartGroup,null,h(Metrics,{rows}),
- Box('HKİ sınıfları',h('div',{className:'scaleHK'},bands.map((n,i)=>h('div',{key:n,style:{borderTopColor:palette[i]},className:index===i?'chosen':''},h('b',null,n),h('small',null,limits[i]+'–'+(limits[i+1]-1)),index===i&&h('strong',null,'● '+last(d.hki)))))),
+ Box('HKİ sınıfları',h('div',{className:'scaleHK'},bands.map((n,i)=>h('div',{key:n,style:{borderTopColor:palette[i]},className:index===i?'chosen':''},h('b',null,n,h(InfoButton,{name:n,band:true})),h('small',null,limits[i]+'–'+(limits[i+1]-1)),index===i&&h('strong',null,'● '+last(d.hki)))))),
  h('div',{className:'feature'},chart('Hava kalitesi indeksi','HKİ',[series('Anlık',d.hki),series('NŞA',d.norm,1)],{zero:true,threshold:50,caption:'Kesikli çizgi iyi sınıfının üst sınırını gösterir (50).'}),
  Box('Sınıflara göre örnekler',h('div',{className:'share'},bands.map((name,i)=>{
   const portion=100*d.rows.filter(r=>band(r.hki)===i).length/d.rows.length
-  return h('div',{key:name},h('span',null,name),h('div',{className:'rail'},h('i',{style:{background:palette[i],width:portion+'%'}})),h('b',null,fmt(portion,1)+' %'))
+  return h('div',{key:name},h('span',null,name,h(InfoButton,{name,share:true})),h('div',{className:'rail'},h('i',{style:{background:palette[i],width:portion+'%'}})),h('b',null,fmt(portion,1)+' %'))
  })))),
- chart('Kirleticilere göre alt indeksler','HKİ',parts,{caption:'İndeksler ve sınıf dağılımları simülasyon amaçlıdır.'}),
+ chart('Kirleticilere göre alt indeksler','HKİ',parts,{caption:'Her çizgi bir kirleticinin alt indeksini gösterir.'}),
  stats('İndeks özeti',rows.concat(parts.map((l,i)=>[l.label+' alt indeksi',l.values,'HKİ',i]))))
 }
 
@@ -73,7 +73,7 @@ function Alarms({data:d}){
  const count=d.times.map((_,j)=>sum(grouped.map(g=>g.values[j])))
  function track(n){
   const a=d[key(n)]
-  return h('div',{className:'eventRow',key:n},h('span',null,n),
+  return h('div',{className:'eventRow',key:n},h('span',null,n,h(InfoButton,{name:n,event:true})),
    h('svg',{viewBox:'0 0 1000 20',preserveAspectRatio:'none',role:'img','aria-label':n+' · '+sum(a)+' aralıkta etkin',
     onPointerMove:e=>{const b=e.currentTarget.getBoundingClientRect();setCursor(clamp(Math.floor((e.clientX-b.left)/b.width*a.length),0,a.length-1))},onPointerLeave:()=>setCursor(null)},
     h('path',{d:a.map((v,i)=>v?'M'+1000*i/a.length+' 10h'+1000/a.length:'').join(''),stroke:'#d6762e',strokeWidth:20}),
@@ -84,7 +84,7 @@ function Alarms({data:d}){
  h('div',{className:'notice'},h('b',null,'Son aralıkta '+members.length+' etkin durum'),members.length?'  ·  '+members.join(', '):''),
  h(Metrics,{rows:[['Sıcaklık',d.temp,'°C',0,'Çiy noktası '+fmt(last(d.dew))+' °C'],['Bağıl nem',d.hum,'%',1,'Aydınlık '+fmt(last(d.light),0)+' lx'],['Rüzgâr hızı',d.wind,'m/s',2,'Basınç '+fmt(last(d.pressure))+' hPa'],['Yağış',d.rain,'mm/sa',3,'PM2.5  ·  '+fmt(last(d.pm25))+' '+mass]]}),
  h('div',{className:'feature'},chart('Etkin durum sayısı','',[series('Toplam',count,2)],{bars:true,integer:true,caption:'Her zaman diliminde en az bir kez etkinleşen durumlar.'}),
- Box('Son aralık · 32 durum',h(Bars,{rows:groups.map(([name,list],i)=>[name,100*last(grouped[i].values)/list.length,i,last(grouped[i].values)+' / '+list.length]),max:100}))),
+ Box('Son aralık · 32 durum',h(Bars,{metadata:{grouped:true},rows:groups.map(([name,list],i)=>[name,100*last(grouped[i].values)/list.length,i,last(grouped[i].values)+' / '+list.length]),max:100}))),
  h('section',{className:'panel events'},h('div',{className:'row'},h('h2',null,'Olay geçmişi'),h(SelectBar,{items:['Tümü','Yalnız etkin'],choice:+active,change:i=>toggle(!!i)}),h('input',{type:'search','aria-label':'Olay ara',placeholder:'Olay ara',value:filter,onChange:e=>search(e.target.value)})),
  h('p',null,'Turuncu bölümler etkin aralıkları gösterir.  ·  '+stamp(d.times[0])+' – '+stamp(d.end)),
  visible.length?visible.map(([name,list])=>h('details',{key:name,open:!!filter||active||list.some(n=>sum(d[key(n)])>0)},h('summary',null,name+' · '+list.length),

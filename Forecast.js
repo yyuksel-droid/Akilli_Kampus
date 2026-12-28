@@ -103,10 +103,11 @@ function Forecast({choice}={}){
  const horizonChoices=[[6,'6 sa'],[24,'24 sa'],[72,'72 sa'],[168,'7 gün']]
 
  const title=activeMeta[1]+' tahmini ('+hours+' saat)'
+ const metadata={forecast:true,source:fData?.source}
  const plot=h(ForecastPlot,{times:chartTimes,lines:chartLines,unit:activeMeta[2],expanded})
  if(detached){
   const content=h(React.Fragment,null,
-   h('div',{className:'chartHeader'},h('h2',null,title),h('span',{className:sourceBadge.cls},sourceBadge.text),
+   h('div',{className:'chartHeader'},h('h2',null,title),h(InfoButton,{name:title,unit:activeMeta[2],...metadata}),h('span',{className:sourceBadge.cls},sourceBadge.text),
     points.length>0&&h('button',{className:'enlarge',onClick:()=>expand(!expanded)},expanded?'Kapat':'Pencereye sığdır')),
    points.length?plot:h('p',null,state.error||(state.loading?'Yükleniyor…':'Bu metrik için güncel tahmin yok.')))
   return h(React.Fragment,null,
@@ -161,7 +162,7 @@ function Forecast({choice}={}){
   isReady&&h('p',null,points.length
    ?'Son ölçüm: '+stamp(Date.parse(fData.lastObserved[metric]))
    :'Bu metrik için güncel tahmin yok.'),
-  points.length>0&&h(Metrics,{rows:[
+  points.length>0&&h(Metrics,{metadata,rows:[
    [activeMeta[1]+' (ilk adım)',values,activeMeta[2],0,'Tahmin başlangıcı',fmt(latestVal,1),1],
    ['Beklenen en düşük',values,activeMeta[2],1,hours+' saatlik alt uç',fmt(minVal,1),1],
    ['Beklenen en yüksek',values,activeMeta[2],2,hours+' saatlik üst uç',fmt(maxVal,1),1],
@@ -170,12 +171,12 @@ function Forecast({choice}={}){
    ['Anomali uyarısı',[],'olay',4,'Ani düşüş / yükseliş',String(anomalies.length),0]
   ]}),
 
-  isReady&&points.length>0&&Box(title,h(DetachButton,{title,choice:metric+':'+hours}),plot),
+  isReady&&points.length>0&&Box(title,h(InfoButton,{name:title,unit:activeMeta[2],...metadata}),h(DetachButton,{title,choice:metric+':'+hours}),plot),
 
   isReady&&Split(
    Box('Beklenen hava / hava kalitesi riskleri',
     risks.length
-     ?h(Bars,{max:100,rows:risks.map((r,i)=>[r.label,r.value,r.value>=70?4:r.value>=45?2:0,'%'+r.value])})
+     ?h(Bars,{metadata,max:100,rows:risks.map((r,i)=>[r.label,r.value,r.value>=70?4:r.value>=45?2:0,'%'+r.value])})
      :h('p',null,'Risk hesaplanacak yeterli tahmin verisi yok.')),
    Box('Düşüş & yükseliş anomalileri',
     anomalies.length
@@ -186,7 +187,7 @@ function Forecast({choice}={}){
         a.direction,
         (a.delta>0?'+':'')+a.delta+' '+a.unit,
         a.severity
-       ]))
+       ]),metadata)
      :h('p',null,'Seçili tahmin ufkunda ani düşüş veya yükseliş anomalisi beklenmiyor.'))),
 
   isReady&&matrix('Model doğruluğu & eğitim geçmişi',
@@ -199,7 +200,7 @@ function Forecast({choice}={}){
     item.csbMatchedSamples||0,
     item.avgRmse!=null?item.avgRmse:'—',
     item.promoted?'Aktif (Şampiyon)':'Arşiv'
-   ])),
+   ]),metadata),
 
   !isReady&&!state.loading&&Box('Kurulum notu',
    h('p',null,'Haftalık veri otomasyonunu sunucuda etkinleştirmek için terminalde bash ml/setup_automation.sh komutunu çalıştırın. T.C. Çevre, Şehircilik ve İklim Değişikliği Bakanlığı CSV/JSON dosyalarını ml/data/csb/ klasörüne ekleyerek eğitimi referans verilerle zenginleştirebilirsiniz.'))
