@@ -1,6 +1,8 @@
-function Forecast(){
- const [hours,setHours]=React.useState(24)
- const [metric,setMetric]=React.useState('temp')
+function Forecast({choice}={}){
+ const {detached}=React.useContext(Timeline)||{}
+ const [initialMetric,initialHours]=(choice||'').split(':')
+ const [hours,setHours]=React.useState([6,24,72,168].includes(+initialHours)?+initialHours:24)
+ const [metric,setMetric]=React.useState(/^[a-z0-9]+$/.test(initialMetric)?initialMetric:'temp')
  const [state,setState]=React.useState({loading:true,error:'',data:null,busy:false,syncMsg:''})
 
  const activeHours=React.useRef(hours)
@@ -32,7 +34,9 @@ function Forecast(){
  React.useEffect(()=>{
   loadForecast(hours)
   const timer=setInterval(()=>loadForecast(hours),60000)
-  return ()=>{clearInterval(timer);activeRequest.current?.abort()}
+  function stop(){clearInterval(timer);activeRequest.current?.abort()}
+  window.addEventListener('pagehide',stop)
+  return ()=>{window.removeEventListener('pagehide',stop);stop()}
  },[hours,loadForecast])
 
  async function triggerRetrain(){
@@ -97,6 +101,10 @@ function Forecast(){
  const chartTimes=points.map(p=>new Date(p.timestamp).getTime())
  const horizonChoices=[[6,'6 sa'],[24,'24 sa'],[72,'72 sa'],[168,'7 gün']]
 
+ const title=activeMeta[1]+' tahmini ('+hours+' saat)'
+ const plot=h(ForecastPlot,{times:chartTimes,lines:chartLines,unit:activeMeta[2]})
+ if(detached)return Box(title,h('span',{className:sourceBadge.cls},sourceBadge.text),
+  points.length?plot:h('p',null,state.error||(state.loading?'Yükleniyor…':'Bu metrik için güncel tahmin yok.')))
  return h('div',{className:'stack'},
   h('div',{className:'notice'},
    h('div',{className:'row',style:{justifyContent:'space-between',alignItems:'center',gap:'12px',flexWrap:'wrap'}},
@@ -145,8 +153,7 @@ function Forecast(){
    ['Anomali uyarısı',[],'olay',4,'Ani düşüş / yükseliş',String(anomalies.length),0]
   ]}),
 
-  isReady&&points.length>0&&Box(activeMeta[1]+' tahmini ('+hours+' saat)',
-   h(ForecastPlot,{times:chartTimes,lines:chartLines,unit:activeMeta[2]})),
+  isReady&&points.length>0&&Box(title,h(DetachButton,{title,choice:metric+':'+hours}),plot),
 
   isReady&&Split(
    Box('Beklenen hava / hava kalitesi riskleri',

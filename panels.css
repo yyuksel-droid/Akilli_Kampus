@@ -6,6 +6,10 @@
  --ink:#153544;--dim:#506b78;--line:#dce6e9;--teal:#00796f;--gap:15px;--side:198px}
 body{margin:0;background:#f2f6f7;color:var(--ink);font:14px "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
 button,select,input{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:white;border-radius:8px;padding:8px 12px}
+main.singleChart{margin:0;padding:clamp(12px,3vw,36px);min-width:0}
+.singleChart .toolbar{justify-content:space-between;flex-wrap:wrap;margin-bottom:18px}
+.singleChart .meta{flex-wrap:wrap}
+.singleChart .chartHeader{flex-wrap:wrap}
 button,.brand,.row,.meta,.chartHeader,.legend,.metricLabel,.wind,.actions{display:flex;align-items:center;gap:8px}
 button:enabled:hover{border-color:var(--teal);color:var(--teal)}
 button:focus-visible,summary:focus-visible,svg:focus-visible{outline:3px solid #4791d9;outline-offset:2px}

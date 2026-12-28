@@ -126,8 +126,27 @@ function Metrics({rows}){
    h('strong',null,value??fmt(latest,d),h('small',null,' '+unit)),spark(a,colors[color]),h('small',{title:note??'İlk değere göre net değişim'},note??trend))
  }))
 }
-function Chart({title,lines,unit='',bars=false,digits=2,zero=false,threshold,ceiling,caption,integer=false}){
- const {data,cursor,setCursor}=React.useContext(Timeline)
+function DetachButton({title,choice}){
+ const {openChart}=React.useContext(Timeline)||{}
+ if(!openChart)return null
+ return h('button',{className:'enlarge',title:'Ayrı pencerede aç','aria-label':title+' grafiğini ayrı pencerede aç',
+  onClick:()=>openChart(title,choice)},icon('M14 4h6v6M20 4L10 14M10 5H4v15h15v-6',16))
+}
+function ChartGroup({children}){
+ const {detached}=React.useContext(Timeline)||{}
+ function findChart(nodes){
+  for(const node of React.Children.toArray(nodes)){
+   if(!React.isValidElement(node))continue
+   if(node.type===Chart&&node.props.title===detached.title)return node
+   const match=findChart(node.props.children)
+   if(match)return match
+  }
+ }
+ if(detached)return findChart(children)||h('p',null,'Grafik bulunamadı.')
+ return h(React.Fragment,null,children)
+}
+function Chart({choice,title,lines,unit='',bars=false,digits=2,zero=false,threshold,ceiling,caption,integer=false}){
+ const {data,cursor,setCursor,detached}=React.useContext(Timeline)
  const {times,hours}=data
  const [hidden,hide]=React.useState([])
  const [expanded,expand]=React.useState(false)
@@ -145,7 +164,7 @@ function Chart({title,lines,unit='',bars=false,digits=2,zero=false,threshold,cei
   return ()=>obs.disconnect()
  },[expanded,hasData])
  React.useLayoutEffect(()=>{if(expanded&&modal.current)modal.current.showModal()},[expanded])
- if(!hasData)return h('section',{className:'panel graph'},h('div',{className:'chartHeader'},h('h2',null,title,unit&&h('small',null,unit))),h('p',null,'Bu aralıkta ölçüm bulunamadı.'))
+ if(!hasData)return h('section',{className:'panel graph'},h('div',{className:'chartHeader'},h('h2',null,title,unit&&h('small',null,unit)),h(DetachButton,{title,choice})),h('p',null,'Bu aralıkta ölçüm bulunamadı.'))
  const low=Math.min(...all),high=Math.max(...all)
  const pad=high===low?Math.abs(low)*.08||1:(high-low)*.09
  const min=bars||zero?0:low>=0?Math.max(0,low-pad):low-pad
@@ -153,7 +172,7 @@ function Chart({title,lines,unit='',bars=false,digits=2,zero=false,threshold,cei
  const magnitude=10**Math.floor(Math.log10(Math.max(1,peak/4)))
  const increment=Math.max(1,Math.ceil(magnitude*[1,1.5,2,2.5,3,4,5,6,8,10].find(n=>n*magnitude>=peak/4)))
  const max=ceiling??(integer?4*increment:peak)
- const height=expanded?Math.max(220,window.innerHeight*.61):width>770?222:184
+ const height=expanded||detached?Math.max(220,window.innerHeight*.61):width>770?222:184
  const axisDigits=Math.max(digits,Math.ceil(-Math.log10(Math.max(1e-9,(max-min)/4))))
  const label=v=>Math.abs(v)>=10000?fmt(v/1000,1)+' bin':fmt(v,axisDigits)
  const marks=Array.from({length:5},(_,i)=>min+(max-min)*i/4)
@@ -170,6 +189,7 @@ function Chart({title,lines,unit='',bars=false,digits=2,zero=false,threshold,cei
  }
  const body=h(React.Fragment,null,
   h('div',{className:'chartHeader'},h('h2',null,title,unit&&h('small',null,unit)),expanded&&h('span',{className:data.live?'badge live':'badge'},data.live?'Canlı':'Simülasyon'),
+   h(DetachButton,{title,choice}),
    h('button',{className:'enlarge',title:expanded?'Kapat':'Grafiği büyüt','aria-label':expanded?'Kapat':title+' grafiğini büyüt',onClick:()=>{leave();expanded?modal.current.close():expand(true)}},icon(expanded?'M6 6l12 12M6 18L18 6':'M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6',16))),
   h('div',{className:'legend'},lines.map(({label,values,color},i)=>h('button',{key:label,disabled:lines.length===1,'aria-pressed':!hidden.includes(i),onClick:()=>toggle(i)},
    h('i',{style:{background:color}}),label,h('b',null,fmt(values[at],digits)))),h('small',null,cursor==null?'Son değer':stamp(times[at]))),

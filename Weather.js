@@ -11,7 +11,7 @@ function Weather({data:d}){
  const dir=last(d.dir.filter(Number.isFinite)),bearing=Number.isFinite(dir)?['K','KD','D','GD','G','GB','B','KB'][Math.round(dir/45)%8]:'—'
  const field=k=>{const [n,a,,c]=fields[weatherFields.findIndex(f=>f[1]===k)];return series(n,a,c)}
  const graph=(title,unit,keys,opt)=>chart(title,unit,keys.map(field),opt)
- return h(React.Fragment,null,h(Metrics,{rows:fields.slice(0,6)}),
+ return h(ChartGroup,null,h(Metrics,{rows:fields.slice(0,6)}),
  h('div',{className:'feature'},graph('Sıcaklık ve çiy noktası','°C',['temp','dew','feel']),
  Box('Rüzgâr yönü',h('div',{className:'wind'},h('div',{className:'compass'},
  ['K','D','G','B'].map(n=>h('b',{key:n},n)),h('div',{style:{transform:'rotate('+dir+'deg)'}},h('i'),h('i'))),
