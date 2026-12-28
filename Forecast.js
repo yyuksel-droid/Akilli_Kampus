@@ -3,6 +3,9 @@ function Forecast(){
  const [metric,setMetric]=React.useState('temp')
  const [state,setState]=React.useState({loading:true,error:'',data:null,busy:false,syncMsg:''})
 
+ const activeHours=React.useRef(hours)
+ activeHours.current=hours
+ const activeRequest=React.useRef(null)
  const canApi=location.protocol==='http:'||location.protocol==='https:'
 
  const loadForecast=React.useCallback(async(hVal=hours)=>{
@@ -10,18 +13,27 @@ function Forecast(){
    setState(prev=>({...prev,loading:false,error:'Tahmin servisi yalnızca uygulama sunucusu (HTTP) üzerinden çalışır.'}))
    return
   }
-  setState(prev=>({...prev,loading:true,error:''}))
+  activeRequest.current?.abort()
+  const controller=new AbortController()
+  activeRequest.current=controller
+  setState(prev=>({...prev,loading:true,error:'',data:prev.data?.hours===hVal?prev.data:null}))
   try{
-   const r=await fetch('/api/ml/forecast?hours='+hVal)
+   const r=await fetch('/api/ml/forecast?hours='+hVal,{signal:controller.signal})
    const json=await r.json().catch(()=>({}))
+   if(controller.signal.aborted)return
    if(!r.ok)throw Error(json.error||('HTTP '+r.status))
    setState(prev=>({...prev,loading:false,error:'',data:json}))
   }catch(err){
-   setState(prev=>({...prev,loading:false,error:err.message}))
+   if(controller.signal.aborted)return
+   setState(prev=>({...prev,loading:false,data:null,error:err.message}))
   }
  },[hours,canApi])
 
- React.useEffect(()=>{loadForecast(hours)},[hours,loadForecast])
+ React.useEffect(()=>{
+  loadForecast(hours)
+  const timer=setInterval(()=>loadForecast(hours),60000)
+  return ()=>{clearInterval(timer);activeRequest.current?.abort()}
+ },[hours,loadForecast])
 
  async function triggerRetrain(){
   setState(prev=>({...prev,busy:true,syncMsg:'',error:''}))
@@ -29,13 +41,14 @@ function Forecast(){
    const r=await fetch('/api/ml/retrain',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({days:7})})
    const json=await r.json().catch(()=>({}))
    if(!r.ok)throw Error(json.error||('HTTP '+r.status))
-   const msg=json.campusOnline
+   let msg
+   if(!json.trained)msg='Yeterli ölçüm yok. Mevcut model korundu.'
+   else if(json.trainSummary?.promoted===false)msg='Yeni model değerlendirmeyi geçemedi. Mevcut model korundu.'
+   else msg=json.campusOnline
     ?'Kampüs ve ÇŞİDB verisi indirildi ('+(json.totalRecords||0)+' kayıt) ve model yeniden eğitildi.'
-    :(json.trained
-      ?'ÇŞİDB verisiyle model eğitildi ('+(json.totalRecords||0)+' kayıt). Kampüs sunucusu çevrimdışı.'
-      :'Kampüs sunucusuna şu an ulaşılamadı; mevcut model korundu.')
+    :'ÇŞİDB verisiyle model eğitildi ('+(json.totalRecords||0)+' kayıt). Kampüs sunucusu çevrimdışı.'
    setState(prev=>({...prev,busy:false,syncMsg:msg}))
-   await loadForecast(hours)
+   if(activeRequest.current&&!activeRequest.current.signal.aborted)await loadForecast(activeHours.current)
   }catch(err){
    setState(prev=>({...prev,busy:false,error:'Güncelleme hatası: '+err.message}))
   }
@@ -93,11 +106,11 @@ function Forecast(){
      h('span',{style:{marginLeft:'8px'}},
       isReady
        ?'Son eğitim: '+stamp(new Date(fData.trainedAt).getTime())+' · '+fData.totalSamples+' örnek · ÇŞİDB eşleşme: '+(fData.csbMatchedSamples||0)
-       :'Model henüz eğitilmemiş. Haftalık veriyi indir & eğit butonuyla başlatabilirsiniz.')),
+       :fData?.trainedAt?'Güncel tahmin yok. Son bir saatte ölçüm alınan metrik gerekiyor.':'Model henüz eğitilmemiş. Haftalık veriyi indir & eğit butonuyla başlatabilirsiniz.')),
     h('button',{onClick:triggerRetrain,disabled:state.busy,className:'primary'},
      state.busy?'İndiriliyor & eğitiliyor…':'Haftalık veriyi indir & eğit'))),
   state.syncMsg&&h('div',{className:'notice'},h('b',null,'Senkronizasyon: '),state.syncMsg),
-  state.error&&h('div',{className:'notice',style:{borderColor:'#dc2626',color:'#991b1b'}},h('b',null,'Uyarı: '),state.error),
+  state.error&&h('div',{className:'notice',style:{borderColor:'#dc2626',color:'var(--error)'}},h('b',null,'Uyarı: '),state.error),
 
   h('div',{className:'row',style:{justifyContent:'space-between',alignItems:'center',gap:'12px',flexWrap:'wrap'}},
    h(SelectBar,{
@@ -120,7 +133,10 @@ function Forecast(){
      onClick:()=>setMetric(m[0])
     },m[1]))),
 
-  isReady&&h(Metrics,{rows:[
+  isReady&&h('p',null,points.length
+   ?'Son ölçüm: '+stamp(Date.parse(fData.lastObserved[metric]))
+   :'Bu metrik için güncel tahmin yok.'),
+  points.length>0&&h(Metrics,{rows:[
    [activeMeta[1]+' (ilk adım)',values,activeMeta[2],0,'Tahmin başlangıcı',fmt(latestVal,1),1],
    ['Beklenen en düşük',values,activeMeta[2],1,hours+' saatlik alt uç',fmt(minVal,1),1],
    ['Beklenen en yüksek',values,activeMeta[2],2,hours+' saatlik üst uç',fmt(maxVal,1),1],
@@ -181,8 +197,8 @@ function ForecastPlot({times,lines,unit}){
     const tv=min+(i/ticks)*(max-min)
     const ty=y(tv)
     return h('g',{key:i},
-     h('line',{x1:pad.l,x2:w-pad.r,y1:ty,y2:ty,stroke:'#e2eaed',strokeWidth:1}),
-     h('text',{x:pad.l-8,y:ty+4,textAnchor:'end',fontSize:11,fill:'#475569'},tv.toFixed(1)))
+     h('line',{x1:pad.l,x2:w-pad.r,y1:ty,y2:ty,stroke:'var(--grid)',strokeWidth:1}),
+     h('text',{x:pad.l-8,y:ty+4,textAnchor:'end',fontSize:11,fill:'var(--dim)'},tv.toFixed(1)))
    }),
    lines.map(line=>h('polyline',{
     key:line.label,
@@ -193,8 +209,8 @@ function ForecastPlot({times,lines,unit}){
     points:line.values.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ')
    })),
    [0,Math.floor((times.length-1)/2),times.length-1].filter((v,i,a)=>a.indexOf(v)===i).map(i=>
-    h('text',{key:i,x:x(i),y:ht-10,textAnchor:i===0?'start':i===times.length-1?'end':'middle',fontSize:11,fill:'#475569'},stamp(times[i])))),
-  h('div',{className:'row',style:{gap:'16px',marginTop:'6px',fontSize:'12px',color:'#334155'}},
+    h('text',{key:i,x:x(i),y:ht-10,textAnchor:i===0?'start':i===times.length-1?'end':'middle',fontSize:11,fill:'var(--dim)'},stamp(times[i])))),
+  h('div',{className:'row',style:{gap:'16px',marginTop:'6px',fontSize:'12px',color:'var(--ink)'}},
    lines.map(l=>h('span',{key:l.label,style:{display:'inline-flex',alignItems:'center',gap:'6px'}},
     h('span',{style:{display:'inline-block',width:'14px',height:'3px',background:l.color}}),
     l.label+(unit?' ('+unit+')':'')))))

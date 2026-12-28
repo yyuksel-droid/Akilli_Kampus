@@ -103,6 +103,10 @@ function extractSeries(records, metric) {
   for (const r of records) {
     const v = r[metric];
     if (typeof v === 'number' && Number.isFinite(v)) {
+      // Lag features represent hours. Never bridge a missing observation.
+      const time = Date.parse(r.timestamp);
+      if (!Number.isFinite(time)) continue;
+      if (out.length && time - Date.parse(out.at(-1).ts) !== 3600000) out.length = 0;
       const csbVal = typeof r[`csb_${metric}`] === 'number' ? r[`csb_${metric}`] : null;
       out.push({ ts: r.timestamp, val: v, csbDelta: csbVal !== null ? (csbVal - v) : 0, csbMatched: Boolean(r.csb_matched) });
     }
@@ -205,6 +209,9 @@ function trainModel(options = {}) {
   }
 
   const csbMatchedCount = records.filter((r) => r.csb_matched).length;
+  if (!Object.keys(trainedModels).length) {
+    return { metricsTrained: 0, promoted: false, reason: 'insufficient_data' };
+  }
   const candidate = {
     version: `v${Date.now()}`,
     trainedAt: new Date().toISOString(),
@@ -219,7 +226,7 @@ function trainModel(options = {}) {
 
   const prev = readExistingModel();
   let promoted = true;
-  if (prev && prev.source === source && prev.totalSamples >= 48 && source === 'live') {
+  if (prev && Object.keys(prev.models || {}).length && prev.source === source && prev.totalSamples >= 48 && source === 'live') {
     if (candidate.avgRmse > prev.avgRmse * 1.15) promoted = false;
   }
   candidate.promoted = promoted;

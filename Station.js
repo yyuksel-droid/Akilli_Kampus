@@ -12,7 +12,7 @@ function matrix(title,columns,rows){
 const h=React.createElement
 const tabs=['Meteoroloji','Partikül Madde','Alarm Durumları / Hava Olayları','Gazlar','Ham Değerler ve Birim Dönüşümleri','Hava Kalitesi İndeksi (Ulusal HKİ)','Kameralar','Tahmin & AI']
 const titles=['Meteoroloji','Partikül madde','Hava olayları','Gazlar','Ham değerler ve birim dönüşümleri','Ulusal hava kalitesi indeksi','Kameralar','Tahmin ve yapay zeka']
-const colors=['#007f76','#4666d4','#cf661e','#9147ba','#bc3e63','#41768d']
+const colors=Array.from({length:6},(_,i)=>'var(--series'+i+')')
 const names=['M4 16a4 4 0 0 1 0-8 6 6 0 0 1 12 0 4 4 0 1 1 1 8H4M8 19l-1 2m6-2-1 2m6-2-1 2','M9 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 14a5 5 0 1 1-10 0 5 5 0 1 1 10 0M7 18a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0M16 4h.5','M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3zM10 20q2 3 4 0','M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h4a3 3 0 1 1-3 3','M9 3h6M10 3v7l-6 10h16l-6-10V3M8 14h8','M4 18a10 10 0 1 1 16 0ZM12 14l5-6M6 11h1M12 6v1','M3 6h12v12H3zM15 10l6-3v10l-6-3','M3 17l5-5 4 4 6-7 3 3M17 9h4v4']
 function icon(d,size=18){return h('svg',{width:size,height:size,viewBox:'0 0 24 24','aria-hidden':true,fill:'none',stroke:'currentColor',strokeWidth:1.7,strokeLinecap:'round',strokeLinejoin:'round'},h('path',{d}))}
 const periods=[[1,'1 sa',1],[6,'6 sa',1],[24,'24 sa',1],[168,'7 gün',12],[720,'30 gün',48]]
@@ -177,7 +177,7 @@ function Chart({title,lines,unit='',bars=false,digits=2,zero=false,threshold,cei
    h('svg',{width:'100%',height,viewBox:'0 0 '+width+' '+height,tabIndex:0,role:'img','aria-label':title+' '+unit+' · Değerleri incelemek için sağ ve sol okları kullanın',
     onPointerMove:e=>move(Math.round(((e.clientX-e.currentTarget.getBoundingClientRect().left)-left)/dx-(bars ? .5 : 0))),
     onPointerLeave:leave,onBlur:leave,onKeyDown:e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(at+(e.key==='ArrowLeft'?-1:1))}if(e.key==='Escape')leave()}},
-    marks.map((v,i)=>h('g',{key:i},h('path',{stroke:'#e2eaed',d:'M'+left+' '+y(v)+'H'+right}),h('text',{x:left-9,y:y(v)+4,textAnchor:'end'},label(v)))),
+    marks.map((v,i)=>h('g',{key:i},h('path',{stroke:'var(--grid)',d:'M'+left+' '+y(v)+'H'+right}),h('text',{x:left-9,y:y(v)+4,textAnchor:'end'},label(v)))),
     Array.from({length:tickCount},(_,k)=>{
      const i=Math.round((times.length-1)*k/(tickCount-1))
      return h('text',{key:k,x:x(i),y:height-6,textAnchor:k===0?'start':k===tickCount-1?'end':'middle'},stamp(times[i],hours>24))
@@ -189,9 +189,9 @@ function Chart({title,lines,unit='',bars=false,digits=2,zero=false,threshold,cei
      return h('g',{key:label},bars?h('path',{d:values.map((v,i)=>Number.isFinite(v)?'M'+(x(i)+dx*.82*((j+.5)/visible.length-.5))+' '+bottom+'V'+y(v):'').join(''),stroke:color,strokeWidth:Math.max(.55,dx*.76/visible.length)}):
       h(React.Fragment,null,visible.length===1&&path&&h('path',{d:path+'V'+bottom+'H'+left+'Z',fill:color,opacity:.08}),
        path&&h('path',{d:path,fill:'none',stroke:color,strokeLinejoin:'round',strokeLinecap:'round',strokeWidth:2.1})),
-      !bars&&Number.isFinite(values[at])&&h('circle',{cx:x(at),cy:y(values[at]),r:4,fill:color,stroke:'white',strokeWidth:1.5}))
+      !bars&&Number.isFinite(values[at])&&h('circle',{cx:x(at),cy:y(values[at]),r:4,fill:color,stroke:'var(--surface)',strokeWidth:1.5}))
     }),
-    cursor!=null&&h('path',{stroke:'#4c6977',strokeDasharray:'3 3',d:'M'+x(at)+' '+top+'V'+bottom})),
+    cursor!=null&&h('path',{stroke:'var(--dim)',strokeDasharray:'3 3',d:'M'+x(at)+' '+top+'V'+bottom})),
    focus&&cursor!=null&&h('div',{className:'tooltip',style:x(at)>width/2?{right:width-x(at)+8}:{left:x(at)+8}},h('b',null,stamp(times[at])),
     visible.map(l=>h('div',{key:l.label},h('i',{style:{background:l.color}}),l.label,h('b',null,fmt(l.values[at],digits)+' '+unit))))),
   caption&&h('small',{className:'caption'},caption))

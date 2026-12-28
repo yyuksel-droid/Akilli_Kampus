@@ -77,7 +77,7 @@ function Alarms({data:d}){
    h('svg',{viewBox:'0 0 1000 20',preserveAspectRatio:'none',role:'img','aria-label':n+' · '+sum(a)+' aralıkta etkin',
     onPointerMove:e=>{const b=e.currentTarget.getBoundingClientRect();setCursor(clamp(Math.floor((e.clientX-b.left)/b.width*a.length),0,a.length-1))},onPointerLeave:()=>setCursor(null)},
     h('path',{d:a.map((v,i)=>v?'M'+1000*i/a.length+' 10h'+1000/a.length:'').join(''),stroke:'#d6762e',strokeWidth:20}),
-    cursor!=null&&h('path',{d:'M'+1000*(chosen+.5)/a.length+' 0v20',stroke:'#102d3a',strokeWidth:3})),
+    cursor!=null&&h('path',{d:'M'+1000*(chosen+.5)/a.length+' 0v20',stroke:'var(--ink)',strokeWidth:3})),
    h('b',{className:a[chosen]?'alert':''},a[chosen]?'Etkin':'Yok'))
  }
  return h(React.Fragment,null,

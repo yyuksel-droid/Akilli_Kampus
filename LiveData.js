@@ -89,15 +89,23 @@ function mapVisionRecords(records, times, strideMs) {
   for (const r of records) {
     const rawTime = r._time || r.time
     const t = typeof rawTime === 'number' ? rawTime : Date.parse(rawTime)
-    const val = Number(r._value ?? r.value)
+    const raw = r._value ?? r.value
+    if (raw == null || String(raw).trim() === '') continue
+    const val = Number(raw)
     if (!Number.isFinite(t) || !Number.isFinite(val)) continue
     const ti = idxByTime.get(Math.round(t / strideMs) * strideMs)
     if (ti == null) continue
 
     const field = String(r._field || r.field || '').toLowerCase()
     const siteTag = String(r.site || r.kamera || r.camera || r.nokta || r.location || '').toLowerCase()
-    let siteIndex = sites.findIndex(s => siteTag.includes(s.toLowerCase()))
-    if (siteIndex === -1) siteIndex = sites.findIndex((_, i) => field.endsWith(String(i)) || field.includes('cam' + (i + 1)))
+    // Match the longest name first: Marmaray I is a prefix of Marmaray II.
+    let siteIndex = -1
+    for (let i = 0; i < sites.length; i++) {
+      if (siteTag.includes(sites[i].toLowerCase()) &&
+          (siteIndex < 0 || sites[i].length > sites[siteIndex].length)) siteIndex = i
+    }
+    if (siteIndex === -1) siteIndex = sites.findIndex((_, i) => new RegExp('cam'+(i+1)+'(?![0-9])').test(field))
+    if (siteIndex === -1 && !field.includes('cam')) siteIndex = sites.findIndex((_, i) => field.endsWith(String(i)))
     if (siteIndex === -1) continue
 
     if (/walk|yaya|pedestrian|person/.test(field)) out['walk' + siteIndex][ti] = val
@@ -153,11 +161,27 @@ function buildLiveData(hours, end, payload) {
   const vision = mapVisionRecords(movement?.records, times, strideMs)
   Object.assign(data, vision)
 
+  // Fixed periods always use five-minute counts, independent of chart resolution.
+  const last = Math.floor(end / step) * step
+  const midnight = Math.floor((last + 10800000) / 86400000) * 86400000 - 10800000
+  const start = Math.min(midnight, last - 71 * step)
+  const slots = Array.from({length: 1 + (last - start) / step}, (_, i) => start + i * step)
+  const counts = mapVisionRecords(payload?.fixed?.records, slots, step)
+  const rows = slots.map((_, i) => {
+    const row = {}
+    for (let j = 0; j < sites.length; j++) {
+      row['walk'+j] = counts['walk'+j][i]
+      row['car'+j] = counts['car'+j][i]
+    }
+    return row
+  })
+  data.fixedCounts = [rows.slice((midnight - start) / step), rows.slice(-72)]
+
   events.forEach((_, i) => {
     data['event' + i] = new Array(times.length).fill(0)
   })
 
-  const keys = Object.keys(data).filter(k => Array.isArray(data[k]) && data[k].length === times.length && k !== 'times')
+  const keys = Object.keys(data).filter(k => Array.isArray(data[k]) && data[k].length === times.length && k !== 'times' && k !== 'fixedCounts')
   data.rows = times.map((_, i) => {
     const row = {}
     for (const k of keys) row[k] = data[k][i]

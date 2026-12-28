@@ -11,7 +11,7 @@ async function main() {
     if (!username || password.length < 6) {
       throw Error('Kullanıcı adı zorunlu ve şifre en az 6 karakter olmalıdır.')
     }
-    const apiUrl = (await rl.question('REST API adresi [http://10.1.52.69:1880/api/v1/admin]: ')).trim() || 'http://10.1.52.69:1880/api/v1/admin'
+    const apiUrl = (await rl.question('REST API adresi [https://10.1.52.69:1880/api/v1/admin]: ')).trim() || 'https://10.1.52.69:1880/api/v1/admin'
     const apiModeRaw = (await rl.question('İstek biçimi (flux/json) [flux]: ')).trim().toLowerCase()
     const apiMode = apiModeRaw === 'json' ? 'json' : 'flux'
     const token = (await rl.question('Admin Token (yerel runtime.config.json içine yazılır): ')).trim()

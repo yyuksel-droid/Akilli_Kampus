@@ -5,7 +5,7 @@
   "description": "Akıllı Kampüs izleme arayüzü",
   "main": "desktop.cjs",
   "scripts": {
-    "test": "node build.cjs",
+    "test": "node build.cjs && node --test tests/*.test.cjs",
     "start": "electron .",
     "build": "electron-builder --dir",
     "win": "electron-builder --win nsis portable --x64 --publish never",
@@ -21,7 +21,9 @@
     "asar": false,
     "files": [
       "api.cjs",
+      "docker-ai-server/transport.cjs",
       "desktop.cjs",
+      "theme-preload.cjs",
       "index.html",
       "*.js",
       "*.css",

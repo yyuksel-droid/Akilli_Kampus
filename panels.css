@@ -1,5 +1,9 @@
 *{box-sizing:border-box}
-:root{--ink:#153544;--dim:#506b78;--line:#dce6e9;--teal:#00796f;--gap:15px;--side:198px}
+:root{
+ --surface:#fff;--grid:#e2eaed;--error:#991b1b;
+ --series0:#007f76;--series1:#4666d4;--series2:#cf661e;
+ --series3:#9147ba;--series4:#bc3e63;--series5:#41768d;
+ --ink:#153544;--dim:#506b78;--line:#dce6e9;--teal:#00796f;--gap:15px;--side:198px}
 body{margin:0;background:#f2f6f7;color:var(--ink);font:14px "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
 button,select,input{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:white;border-radius:8px;padding:8px 12px}
 button,.brand,.row,.meta,.chartHeader,.legend,.metricLabel,.wind,.actions{display:flex;align-items:center;gap:8px}
@@ -75,3 +79,38 @@ dialog{border:0;border-radius:16px;padding:24px;color:var(--ink);max-width:94vw}
 #cameras .camActions button{margin-top:0}
 #cameras .camActions .primary{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
 #cameras .camActions .primary:enabled:hover{background:#00635b;color:#fff}
+
+
+:root[data-theme="dark"]{
+ color-scheme:dark;
+ --ink:#f2f5f7;--dim:#b6c2cd;--line:#343d47;--teal:#087c73;
+ --surface:#15191e;--grid:#37414c;--error:#ffabab;
+ --series0:#46dfc2;--series1:#88aaff;--series2:#ffac62;
+ --series3:#d599ff;--series4:#ff819f;--series5:#7fcde7;
+ background:#090b0e
+}
+[data-theme=dark] body,[data-theme=dark] .toolbar{background:#090b0e;border-color:var(--line)}
+[data-theme=dark] aside{background:#0e1318;border-right:1px solid var(--line)}
+[data-theme=dark] :is(button,select,input,dialog,.authCard,.metrics section,.panel,.matrix,details){
+ background:var(--surface);color:var(--ink);border-color:var(--line)
+}
+[data-theme=dark] nav button{background:transparent;color:#c7dce4}
+[data-theme=dark] nav button[aria-current=page],
+[data-theme=dark] .switches button[aria-pressed=true],
+[data-theme=dark] .authActions .primary{background:var(--teal);color:#fff}
+[data-theme=dark] button:enabled:hover{color:#91f5e3;background:#213c40}
+[data-theme=dark] :is(.switches,.rail,.eventRow svg,th,.scaleHK .chosen){background:#232b33}
+[data-theme=dark] .switches button:not([aria-pressed=true]){background:transparent;color:var(--dim)}
+[data-theme=dark] :is(.metricLabel,.legend button,.enlarge,.authCard label,.eventRow b,th){color:var(--dim)}
+[data-theme=dark] .plot svg{fill:var(--dim)}
+[data-theme=dark] :is(th,td){border-color:var(--line)}
+[data-theme=dark] tbody tr:hover{background:#1d3035}
+[data-theme=dark] .compass{background:repeating-radial-gradient(#15191e 0 16px,#364551 17px 18px);border-color:var(--line)}
+[data-theme=dark] .tooltip{background:#020609f5;border:1px solid var(--line)}
+[data-theme=dark] .authGate{background:#06080af5}
+[data-theme=dark] .authCard input{background:#0b0e12;border-color:#47535f}
+[data-theme=dark] :is(.badge,.notice){color:#ffd399;background:#392813;border-color:#76542b}
+[data-theme=dark] .badge.live{color:#96f1ce;background:#10392d;border-color:#23624e}
+[data-theme=dark] :is(.badge.error,.authCard .authError){color:var(--error);background:#451c22;border-color:#813842}
+[data-theme=dark] .eventRow .alert{color:#ffba77}
+[data-theme=dark] :focus-visible{outline-color:#83ccff}

@@ -1,12 +1,21 @@
 const fs=require('fs')
 const vm=require('vm')
-const ctx={location:{hash:''},document:{getElementById:()=>null},ReactDOM:{createRoot:()=>({render:()=>{}})}}
+const ctx={location:{hash:''},document:{documentElement:{dataset:{}},getElementById:()=>null},ReactDOM:{createRoot:()=>({render:()=>{}})}}
+ctx.window=ctx
 ctx.self=ctx
 vm.createContext(ctx)
 const html=fs.readFileSync(__dirname+'/index.html','utf8').replace('<link rel="stylesheet" href="panels.css">',()=>'<style>'+fs.readFileSync(__dirname+'/panels.css','utf8')+'</style>').replace(/<script src="([\w-]+.js)"><\/script>/g,(_,file)=>'<script>'+fs.readFileSync(__dirname+'/'+file,'utf8')+'</script>')
 for(const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g))if(!match[1].includes("rendererPackageName"))vm.runInContext(match[1],ctx)
 const assert=require('node:assert/strict')
 const run=s=>vm.runInContext(s,ctx)
+assert.equal(ctx.document.documentElement.dataset.theme,'light')
+const storage=new Map()
+ctx.localStorage={getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)}
+run("saveTheme('dark');applyTheme(readTheme())")
+assert.equal(ctx.document.documentElement.dataset.theme,'dark')
+run("saveTheme('light');applyTheme(readTheme())")
+assert.equal(ctx.document.documentElement.dataset.theme,'light')
+assert.match(html,/--series5:/)
 const R=ctx.React
 R.useState=x=>[typeof x==='function'?x():x,()=>{}]
 R.useEffect=R.useLayoutEffect=()=>{}
@@ -26,6 +35,25 @@ function render(el){
 }
 const runProvider=run('Timeline.Provider')
 const tabs=run('tabs')
+function toggleTheme(expected){
+ const tree=run('App()')
+ const type=run('ThemeButton')
+ function findButton(el){
+  if(Array.isArray(el))return el.map(findButton).find(Boolean)
+  if(el?.type===type)return el
+  if(el?.props?.children)return findButton(el.props.children)
+ }
+ const button=findButton(tree)
+ assert.ok(button)
+ const control=button.type(button.props)
+ assert.equal(control.props.type,'button')
+ assert.equal(control.props['aria-pressed'],expected==='light')
+ control.props.onClick()
+ assert.equal(ctx.document.documentElement.dataset.theme,expected)
+ assert.equal(run('readTheme()'),expected)
+}
+toggleTheme('dark')
+toggleTheme('light')
 assert.equal(run('events.length'),32)
 const end=Math.floor(Date.now()/300000)*300000
 ctx.endTime=end
@@ -35,6 +63,30 @@ for(const [clock,count] of [['00:00',1],['14:55',180],['23:55',288]]){
  assert.equal(six.length,72)
 }
 const [today,six]=run('fixedPeriods(endTime)')
+ctx.fixedEnd=Date.parse('2026-12-25T14:55:00+03:00')
+ctx.cameraRows=[
+ {site:'Marmaray I',_field:'walk',_value:4,_time:ctx.fixedEnd},
+ {site:'Marmaray II',_field:'walk',_value:8,_time:ctx.fixedEnd},
+ {_field:'car_cam1',_value:0,_time:ctx.fixedEnd},
+ {_field:'car_cam2',_value:'',_time:ctx.fixedEnd}
+]
+const cameras=run('mapVisionRecords(cameraRows,[fixedEnd],300000)')
+assert.equal(cameras.walk0[0],4)
+assert.equal(cameras.walk1[0],8)
+assert.equal(cameras.car0[0],0)
+assert.ok(Number.isNaN(cameras.car1[0]))
+assert.ok(Number.isNaN(run('completeCount([0,NaN])')))
+assert.equal(run('completeCount([0,0])'),0)
+ctx.fixed={records:Array.from({length:180},(_,i)=>({
+ _time:ctx.fixedEnd-i*300000,site:run('sites[0]'),_field:'walk',_value:1
+}))}
+for(const [hours] of run('periods')){
+ const [dayRows,sixRows]=run('buildLiveData('+hours+',fixedEnd,{fixed}).fixedCounts')
+ assert.equal(dayRows.length,180)
+ assert.equal(sixRows.length,72)
+ assert.equal(dayRows.reduce((n,row)=>n+row.walk0,0),180)
+ assert.equal(sixRows.reduce((n,row)=>n+row.walk0,0),72)
+}
 for(const [hours,,stride] of run('periods')){
  const data=run('simulation('+hours+',endTime)')
  assert.equal(data.times.length,12*hours/stride)
@@ -54,10 +106,23 @@ for(const [hours,,stride] of run('periods')){
   const app=run('App()')
   plots=0
   const text=render(app)
-  assert.ok(text.includes('Simülasyon')&&text.includes(run('titles['+i+']'))&&plots>0,'Missing page '+i)
+  assert.ok(text.includes('Siyah tema'))
+  assert.ok(text.includes('Simülasyon')&&text.includes(run('titles['+i+']'))&&(i===7?text.includes('Öz-eğitimli'):plots>0),'Missing page '+i)
   assert.doesNotMatch(text,/NaN|Infinity|undefined/)
  }
- console.log(hours+' sa · 7 pano doğrulandı')
+ console.log(hours+' sa · '+tabs.length+' pano doğrulandı')
+}
+// Render the data-dependent chart as well as the initial offline view.
+const useState=R.useState
+const forecast={ready:true,trainedAt:end,lastObserved:{temp:end},totalSamples:72,
+ series:{temp:[1,2,3].map(i=>({timestamp:end+i*3600000,value:i,lower:i-1,upper:i+1}))}}
+R.useState=initial=>initial?.syncMsg===''?[{...initial,loading:false,data:forecast},()=>{}]:useState(initial)
+try{
+ const screen=render(run('Forecast()'))
+ assert.ok(screen.includes('Son ölçüm')&&screen.includes('Sıcaklık tahmini'))
+ assert.doesNotMatch(screen,/NaN|Infinity|undefined/)
+}finally{
+ R.useState=useState
 }
 fs.writeFileSync(__dirname+'/../Tansu.html',html)
 

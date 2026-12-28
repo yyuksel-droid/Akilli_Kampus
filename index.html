@@ -1,6 +1,20 @@
 <!doctype html>
 <html lang="tr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+function readTheme(){
+ try{return (window.campusTheme?.initial??localStorage.getItem('campus.theme'))==='dark'?'dark':'light'}
+ catch{return 'light'}
+}
+function applyTheme(theme){
+ document.documentElement.dataset.theme=theme
+}
+function saveTheme(theme){
+ if(window.campusTheme)window.campusTheme.save(theme)
+ else try{localStorage.setItem('campus.theme',theme)}catch{}
+}
+applyTheme(readTheme())
+</script>
 <title>Akıllı Kampüs izleme arayüzü</title><link rel="stylesheet" href="panels.css">
 </head><body><div id="root"></div>
 <script src="react.js"></script><script src="react-dom.js"></script>
@@ -15,7 +29,13 @@ function View({page,data}){
  const Screen=[Weather,Dust,Alarms,Gases,Conversion,Air,Movement,Forecast][page]
  return h(Timeline.Provider,{value:{data,cursor,setCursor}},h(Screen,{data}))
 }
-function AuthGate({onSuccess,onDemo}){
+function ThemeButton({theme,toggle}){
+ const dark=theme==='dark'
+ return h('button',{type:'button',onClick:toggle,'aria-pressed':dark},
+  icon(dark?'M20 14A9 9 0 0 1 10 4 9 9 0 1 0 20 14Z':'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0',17),
+  'Siyah tema')
+}
+function AuthGate({onSuccess,onDemo,themeProps}){
  const [username,setUser]=React.useState('')
  const [password,setPass]=React.useState('')
  const [error,setError]=React.useState('')
@@ -39,8 +59,8 @@ function AuthGate({onSuccess,onDemo}){
 
  return h('div',{className:'authGate'},
   h('form',{className:'authCard',onSubmit:submit},
-   h('div',{className:'brand',style:{color:'#102f3f'}},icon('M2 15L8 4l5 9 4-7 5 9M2 20q5-4 10-1t10-1',26),'Akıllı Kampüs'),
-   h('h2',null,'Canlı Veri Girişi'),
+   h('div',{className:'brand',style:{color:'var(--ink)'}},icon('M2 15L8 4l5 9 4-7 5 9M2 20q5-4 10-1t10-1',26),'Akıllı Kampüs'),
+   h('div',{className:'row'},h('h2',null,'Canlı Veri Girişi'),h(ThemeButton,themeProps)),
    h('p',null,'Canlı istasyon verilerine erişmek için yönetici kullanıcı adı ve şifrenizle giriş yapın.'),
    error&&h('div',{className:'authError'},error),
    h('label',null,'Kullanıcı adı',h('input',{type:'text',required:true,autoComplete:'username',value:username,onChange:e=>setUser(e.target.value)})),
@@ -50,6 +70,25 @@ function AuthGate({onSuccess,onDemo}){
     h('button',{type:'submit',className:'primary',disabled:busy},busy?'Bekleyin…':'Giriş yap'))))
 }
 function App(){
+ const [theme,setTheme]=React.useState(readTheme)
+ const themeProps={theme,toggle:()=>{
+  const next=theme==='dark'?'light':'dark'
+  applyTheme(next)
+  setTheme(next)
+  saveTheme(next)
+ }}
+ React.useEffect(()=>{
+  function receive(next){
+   applyTheme(next)
+   setTheme(next)
+  }
+  if(window.campusTheme)return window.campusTheme.subscribe(receive)
+  function onStorage(event){
+   if(event.key==='campus.theme'||event.key===null)receive(readTheme())
+  }
+  window.addEventListener('storage',onStorage)
+  return ()=>window.removeEventListener('storage',onStorage)
+ },[])
  const canLive=location.protocol==='http:'||location.protocol==='https:'
  const hash=decodeURI(location.hash.slice(1)).split('|')
  const [page,set]=React.useState(Math.max(0,tabs.indexOf(hash[0]==='İzleme İstasyonu Kamera Verileri V2'?'Kameralar':hash[0])))
@@ -78,8 +117,8 @@ function App(){
   if(mode!=='live'||!canLive||!auth.authenticated)return
   let timer
   const controller=new AbortController()
-  async function fetchSource(path){
-   const r=await fetch(path+'?hours='+hours,{signal:controller.signal})
+  async function fetchSource(path,range=hours){
+   const r=await fetch(path+'?hours='+range,{signal:controller.signal})
    const json=await r.json().catch(()=>({}))
    if(r.status===401){
     setAuth(prev=>({...prev,authenticated:false,username:null}))
@@ -90,17 +129,20 @@ function App(){
   }
   async function load(){
    setLive(prev=>({...prev,status:prev.payload?'refreshing':'loading'}))
-   const [w,a,m]=await Promise.allSettled([
+   const [w,a,m,fixed]=await Promise.allSettled([
     fetchSource('/api/weather'),
     fetchSource('/api/air-quality'),
-    fetchSource('/api/movement')
+    fetchSource('/api/movement'),
+    hours===24?null:fetchSource('/api/movement',24)
    ])
    if(controller.signal.aborted)return
    const errors=[]
    if(w.status==='rejected')errors.push('Meteoroloji: '+w.reason.message)
    if(a.status==='rejected')errors.push('Gaz/HKİ: '+a.reason.message)
    if(m.status==='rejected')errors.push('Kamera: '+m.reason.message)
+   if(fixed.status==='rejected')errors.push('Sabit dönemler: '+fixed.reason.message)
    const payload={
+    fixed:hours===24?m.value:fixed.value,
     weather:w.status==='fulfilled'?w.value:null,
     air:a.status==='fulfilled'?a.value:null,
     movement:m.status==='fulfilled'?m.value:null
@@ -146,7 +188,7 @@ function App(){
  const showAuth=canLive&&mode==='live'&&auth.checked&&!auth.authenticated
 
  return h('div',{className:wall?'app wall':'app'},
- showAuth&&h(AuthGate,{
+ showAuth&&h(AuthGate,{themeProps,
   auth,
   onSuccess:res=>setAuth(prev=>({...prev,configured:true,authenticated:true,username:res.username,hasToken:res.hasToken})),
   onDemo:()=>setMode('sim')
@@ -156,6 +198,7 @@ function App(){
  h('footer',null,h('b',null,'GTÜ'),h('small',null,auth.authenticated?'Oturum: '+auth.username:'Gebze Teknik Üniversitesi'))),
  h('main',null,h('div',{className:'row hero'},h('h1',null,titles[page]),
  h('div',{className:'row actions'},
+  h(ThemeButton,themeProps),
   canLive&&h(SelectBar,{items:['Canlı','Simülasyon'],choice:mode==='live'?0:1,change:i=>setMode(i===0?'live':'sim')}),
   canLive&&auth.authenticated&&h('button',{onClick:logout},'Çıkış'),
   h('button',{onClick:()=>setWall(!wall)},icon('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'),wall?'Çalışma görünümü':'Büyük ekran'),

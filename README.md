@@ -20,7 +20,7 @@ Sistem iki bağımsız bileşenden oluşur:
   - **Gazlar:** O₃, NO₂, SO₂, CO ve CO₂ ölçümleri
   - **Ham Değerler ve Birim Dönüşümleri:** `ppm` ve `µg/m³` karşılaştırma tabloları
   - **Ulusal HKİ:** Hava kalitesi indeksi ve baskın kirletici görünümü
-  - **Kameralar:** Yaya/araç hareket sayımları ve yetki koduyla korunan canlı görüntü erişimi
+  - **Kameralar:** Yaya/araç hareket sayımları ve canlı görüntü kapalı (akış bağlı değil)
   - **Tahmin & AI:** 6 saat, 24 saat, 72 saat ve 7 günlük tahmin grafikleri, güven aralıkları, beklenen hava/hava kalitesi riskleri, ani düşüş/yükseliş anomalileri ve model doğruluk geçmişi (`MAE`, `RMSE`, `R²`)
 - **Zaman Aralıkları:** 1 sa, 6 sa, 24 sa, 7 gün ve 30 gün
 - **Görünüm Modları:** Çalışma görünümü, büyük ekran (wall) modu, ayrı pencere açma ve simülasyon modu
@@ -37,9 +37,9 @@ npm start
 
 Gerekli ortam değişkenleri (opsiyonel):
 
-- `CAMPUS_API_URL`: Canlı REST API uç noktası
-- `CAMPUS_API_TOKEN`: API okuma yetki anahtarı
-- `CAMPUS_API_MODE`: `flux` veya `json`
+- `CAMPUS_API_URL`: Canlı REST API uç noktası (Node-RED Admin API: `https://<sunucu>:1880/api/v1/admin`)
+- `CAMPUS_API_TOKEN` (veya `SUPER_ADMIN_API_KEY`): Node-RED `X-API-Key` okuma anahtarı
+- `CAMPUS_API_MODE`: `admin` (varsayılan, Node-RED `GET /api/v1/admin/:domain/:mode`), `flux` veya `json`
 - `ML_API_URL`: Uzak AI tahmin servisi adresi (varsayılan port: `1890`)
 
 > Hassas bilgiler (`.env`, `runtime.config.json`, `auth.config.json`) `.gitignore` ile sürüm kontrolü dışında tutulmalıdır.
@@ -60,7 +60,7 @@ npx electron-builder --mac --arm64 --dir --publish never
 ### Sunucu Tarafı AI Servisi (`docker-ai-server/`)
 
 1. `docker-ai-server/` klasörünü hedef sunucuya kopyalayın.
-2. `.env.example` dosyasını `.env` olarak kopyalayıp kendi API bilgilerinizi girin.
+2. `.env.example` dosyasını `.env` olarak kopyalayıp kendi API bilgilerinizi girin (`CAMPUS_API_MODE=admin` ve `CAMPUS_API_TOKEN=<SUPER_ADMIN_API_KEY>`).
 3. İsteğe bağlı olarak ÇŞİDB veya geçmiş veri CSV/JSON dosyalarınızı `kayıtlar/csb/` klasörüne bırakın.
 4. Servisi başlatın:
 
@@ -68,7 +68,17 @@ npx electron-builder --mac --arm64 --dir --publish never
 docker compose up -d --build
 ```
 
-Konteyner çalışır durumdayken haftalık veri senkronizasyonu ve öz-eğitim görevi her Pazartesi `03:00` (`Europe/Istanbul`) saatinde otomatik olarak çalışır.
+Konteyner çalışır durumdayken:
+- **Haftalık eğitim** her Pazartesi `03:00` (`Europe/Istanbul`) saatinde otomatik çalışır.
+- **Saatlik tahmin girdisi yenileme** her saat `:05` geçe (eğitilmiş ağırlıkları koruyarak yalnızca son 24 ardışık saati güncelleyecek şekilde) otomatik çalışır.
+- Node-RED `gas` sorgularında CO₂ verileri ölçek hatasını önlemek için ayrı olarak `birim=ppm&fields=co2` parametresiyle çekilir; HKİ verileri `measurement=aqi_verileri` ile ayrı alınır.
+
+## Tahmin servisini güncellerken
+
+- Docker portu yalnızca yerel makinede yayımlanır. Uzak istemciler için HTTPS ters vekili ve erişim kısıtlaması kullanın. Masaüstünde ML_API_URL adresini bu HTTPS servisine ayarlayın.
+- Manuel eğitim varsayılan olarak kapalıdır. Güvenilir operatörün masaüstü sürecine ve Docker servisinin .env dosyasına aynı rastgele ML_RETRAIN_TOKEN değerini verin. Anahtarı repoya veya uygulama paketine eklemeyin. Paylaşılan bilgisayarda bu sürecin her oturum açmış kullanıcısı eğitim başlatabilir.
+- Haftalık eğitim devam eder. Bir metriğin son ölçümü bir saatten eskiyse o metrik için tahmin gösterilmez. Kesintisiz tahmin için saatlik güncel veri gerekir.
+- Kamera yayınını açmadan önce yayın sunucusunda kullanıcı yetkisini doğrulayın. Eski istemci kodunu yeniden kullanmayın.
 
 ## Lisans / Not
 
