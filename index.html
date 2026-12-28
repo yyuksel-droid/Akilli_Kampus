@@ -248,7 +248,14 @@ function App(){
   h('b',null,'API bağlantı uyarısı'),
   '  ·  '+liveState.errors.join('  |  ')),
  h(View,{key:page,page,data,openChart}),
- h('footer',null,'Gebze İstasyonu · '+(mode==='live'&&canLive?'Canlı REST API':'Simülasyon')+' · '+(page===6?'Geçişler her aralık için toplanır.':page===2?'Olay kuralları henüz canlı kaynağa bağlanmadı.':'Her zaman aralığının son örneği gösterilir.'))))
+ h('footer',null,'Gebze İstasyonu · '+(mode==='live'&&canLive?'Canlı REST API':'Simülasyon')+' · '+(page===6?'Geçişler her aralık için toplanır.':page===2?'Olay kuralları henüz canlı kaynağa bağlanmadı.':'Her zaman aralığının son örneği gösterilir.'),
+  h('div',{className:'team'},h('b',null,'Proje ekibi'),h('ul',null,team.map(([name,unit])=>h('li',{key:name},name,h('small',null,unit))))))))
 }
+const team=[
+ ['Arş. Gör. Tansu ÇETİN','Ulaşım Teknolojileri Enstitüsü'],
+ ['Mehmet Alper YAVUZ','Elektronik Mühendisliği'],
+ ['Yüksel YURTBAHAR','Elektronik Mühendisliği'],
+ ['Enes KOÇASLAN','Elektronik Mühendisliği']
+]
 ReactDOM.createRoot(document.getElementById('root')).render(h(App))
 </script></body></html>
