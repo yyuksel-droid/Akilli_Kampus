@@ -18,7 +18,7 @@ applyTheme(readTheme())
 <title>Akıllı Kampüs izleme arayüzü</title><link rel="stylesheet" href="panels.css">
 </head><body><div id="root"></div>
 <script src="react.js"></script><script src="react-dom.js"></script>
-<script src="Station.js"></script><script src="LiveData.js"></script>
+<script src="Station.js"></script><script src="Info.js"></script><script src="LiveData.js"></script>
 <script src="Weather.js"></script><script src="Panels.js"></script>
 <script src="Movement.js"></script><script src="Forecast.js"></script>
 <script>
@@ -31,7 +31,7 @@ function View({page,data,detached,openChart}){
  const cursor=selection?.data===data?selection.index:null
  const setCursor=React.useCallback(index=>pick(prev=>index==null?null:prev?.index===index&&prev.data===data?prev:{index,data}),[data])
  const Screen=[Weather,Dust,Alarms,Gases,Conversion,Air,Movement,Forecast][page]
- return h(Timeline.Provider,{value:{data,cursor,setCursor,detached,openChart}},h(Screen,{data,choice:detached?.choice}))
+ return h(Timeline.Provider,{value:{page,data,cursor,setCursor,detached,openChart}},h(Screen,{data,choice:detached?.choice}))
 }
 function ThemeButton({theme,toggle}){
  const dark=theme==='dark'

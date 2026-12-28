@@ -129,3 +129,35 @@ dialog.expanded .chartWrap svg{position:absolute;inset:0;width:100%;height:100%!
 [data-theme=dark] :is(.badge.error,.authCard .authError){color:var(--error);background:#451c22;border-color:#813842}
 [data-theme=dark] .eventRow .alert{color:#ffba77}
 [data-theme=dark] :focus-visible{outline-color:#83ccff}
+
+button.infoTrigger{
+ display:inline-flex;justify-content:center;vertical-align:middle;flex:none;
+ width:28px;height:28px;margin:0 0 0 3px;padding:0;border:1px solid transparent;
+ border-radius:50%;color:var(--dim);background:transparent;touch-action:manipulation
+}
+button.infoTrigger:hover,button.infoTrigger[aria-expanded=true]{color:var(--series0);background:var(--grid)}
+button.infoTrigger:focus-visible,.infoSheet button:focus-visible{outline:3px solid var(--series1);outline-offset:1px}
+.metricLabel .infoTrigger{margin-left:auto}
+.metricLabel,.chartHeader{overflow-wrap:anywhere;flex-wrap:wrap}
+dialog.infoSheet{
+ position:fixed;inset:auto;margin:0;padding:18px 20px;width:min(358px,calc(100vw - 24px));
+ max-width:none;max-height:calc(100dvh - 24px);overflow:auto;background:var(--surface);
+ color:var(--ink);border:1px solid var(--line);border-radius:16px;text-align:left;
+ font:14px/1.45 "Segoe UI",sans-serif;white-space:normal;overflow-wrap:anywhere;
+ box-shadow:0 12px 46px #061e3230
+}
+dialog.infoSheet::backdrop{background:#05233617}
+.infoSheet .infoTop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.infoSheet .infoTop b{font-size:12px;color:var(--series0);background:color-mix(in srgb,currentColor 9%,transparent);padding:4px 9px;border-radius:7px}
+.infoSheet .infoTop button{padding:6px;border:0;background:transparent;color:var(--dim)}
+.infoSheet h3{margin:8px 0 5px;font-size:19px;letter-spacing:-.02em;color:var(--ink)}
+.infoSheet p{margin:0;color:var(--dim);font-size:14px}
+.infoSheet dl{margin:14px 0 0}
+.infoSheet dl>div{display:grid;grid-template-columns:100px 1fr;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.infoSheet dt{color:var(--dim);font-weight:400}
+.infoSheet dd{margin:0;color:var(--ink);font-weight:550}
+@media(pointer:coarse){button.infoTrigger,.infoSheet .infoTop button{width:44px;height:44px}}
+@media(max-width:600px){
+ dialog.infoSheet{inset:auto 0 0;width:100%;max-height:85dvh;border-radius:20px 20px 0 0;padding:16px 20px max(20px,env(safe-area-inset-bottom))}
+ dialog.infoSheet::backdrop{background:#07162666}
+}
