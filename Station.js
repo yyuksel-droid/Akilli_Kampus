@@ -145,6 +145,11 @@ function ChartGroup({children}){
  if(detached)return findChart(children)||h('p',null,'Grafik bulunamadı.')
  return h(React.Fragment,null,children)
 }
+function WindowChart({children,onExit}){
+ const modal=React.useRef(null)
+ React.useLayoutEffect(()=>{modal.current.showModal()},[])
+ return h('dialog',{className:'expanded',ref:modal,onClose:onExit,'aria-label':'Grafik görünümü'},children)
+}
 function Chart({choice,title,lines,unit='',bars=false,digits=2,zero=false,threshold,ceiling,caption,integer=false}){
  const {data,cursor,setCursor,detached}=React.useContext(Timeline)
  const {times,hours}=data
@@ -152,18 +157,22 @@ function Chart({choice,title,lines,unit='',bars=false,digits=2,zero=false,thresh
  const [expanded,expand]=React.useState(false)
  const [focus,setFocus]=React.useState(false)
  const [width,setWidth]=React.useState(480)
- const frame=React.useRef(null),modal=React.useRef(null)
+ const frame=React.useRef(null)
+ const [plotHeight,setPlotHeight]=React.useState(300)
  const shown=lines.filter((l,i)=>!hidden.includes(i))
  const visible=shown.length?shown:lines
  const all=visible.flatMap(l=>l.values).filter(Number.isFinite)
  const hasData=all.length>0
  React.useLayoutEffect(()=>{
   if(!frame.current)return
-  const obs=new ResizeObserver(([entry])=>setWidth(Math.max(220,Math.round(entry.contentRect.width))))
+  const obs=new ResizeObserver(([entry])=>{
+   setWidth(Math.max(220,Math.round(entry.contentRect.width)))
+   if(expanded||detached)setPlotHeight(Math.max(140,Math.floor(entry.contentRect.height)))
+  })
   obs.observe(frame.current)
   return ()=>obs.disconnect()
  },[expanded,hasData])
- React.useLayoutEffect(()=>{if(expanded&&modal.current)modal.current.showModal()},[expanded])
+ React.useLayoutEffect(()=>{if(!hasData&&expanded)expand(false)},[hasData,expanded])
  if(!hasData)return h('section',{className:'panel graph'},h('div',{className:'chartHeader'},h('h2',null,title,unit&&h('small',null,unit)),h(DetachButton,{title,choice})),h('p',null,'Bu aralıkta ölçüm bulunamadı.'))
  const low=Math.min(...all),high=Math.max(...all)
  const pad=high===low?Math.abs(low)*.08||1:(high-low)*.09
@@ -172,7 +181,7 @@ function Chart({choice,title,lines,unit='',bars=false,digits=2,zero=false,thresh
  const magnitude=10**Math.floor(Math.log10(Math.max(1,peak/4)))
  const increment=Math.max(1,Math.ceil(magnitude*[1,1.5,2,2.5,3,4,5,6,8,10].find(n=>n*magnitude>=peak/4)))
  const max=ceiling??(integer?4*increment:peak)
- const height=expanded||detached?Math.max(220,window.innerHeight*.61):width>770?222:184
+ const height=expanded||detached?plotHeight:width>770?222:184
  const axisDigits=Math.max(digits,Math.ceil(-Math.log10(Math.max(1e-9,(max-min)/4))))
  const label=v=>Math.abs(v)>=10000?fmt(v/1000,1)+' bin':fmt(v,axisDigits)
  const marks=Array.from({length:5},(_,i)=>min+(max-min)*i/4)
@@ -190,7 +199,7 @@ function Chart({choice,title,lines,unit='',bars=false,digits=2,zero=false,thresh
  const body=h(React.Fragment,null,
   h('div',{className:'chartHeader'},h('h2',null,title,unit&&h('small',null,unit)),expanded&&h('span',{className:data.live?'badge live':'badge'},data.live?'Canlı':'Simülasyon'),
    h(DetachButton,{title,choice}),
-   h('button',{className:'enlarge',title:expanded?'Kapat':'Grafiği büyüt','aria-label':expanded?'Kapat':title+' grafiğini büyüt',onClick:()=>{leave();expanded?modal.current.close():expand(true)}},icon(expanded?'M6 6l12 12M6 18L18 6':'M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6',16))),
+   h('button',{className:'enlarge',title:expanded?'Kapat':'Grafiği pencereye sığdır','aria-label':expanded?'Kapat':title+' grafiğini büyüt',onClick:()=>{leave();expand(!expanded)}},icon(expanded?'M6 6l12 12M6 18L18 6':'M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6',16))),
   h('div',{className:'legend'},lines.map(({label,values,color},i)=>h('button',{key:label,disabled:lines.length===1,'aria-pressed':!hidden.includes(i),onClick:()=>toggle(i)},
    h('i',{style:{background:color}}),label,h('b',null,fmt(values[at],digits)))),h('small',null,cursor==null?'Son değer':stamp(times[at]))),
   h('div',{ref:frame,className:'plot'},
@@ -215,7 +224,7 @@ function Chart({choice,title,lines,unit='',bars=false,digits=2,zero=false,thresh
    focus&&cursor!=null&&h('div',{className:'tooltip',style:x(at)>width/2?{right:width-x(at)+8}:{left:x(at)+8}},h('b',null,stamp(times[at])),
     visible.map(l=>h('div',{key:l.label},h('i',{style:{background:l.color}}),l.label,h('b',null,fmt(l.values[at],digits)+' '+unit))))),
   caption&&h('small',{className:'caption'},caption))
- return h('section',{className:'panel graph'},expanded?h('dialog',{className:'expanded',ref:modal,onClose:()=>{leave();expand(false)}},body):body)
+ return h('section',{className:'panel graph'},expanded?h(WindowChart,{onExit:()=>{leave();expand(false)}},body):body)
 }
 function chart(title,unit,lines,options={}){return h(Chart,{key:title,title,unit,lines,...options})}
 function stats(title,rows){

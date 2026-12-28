@@ -211,7 +211,13 @@ function App(){
    page===4&&h('span',null,gases[detached.choice]?.[0]),
    page===6&&h('span',null,sites[detached.choice]||'Tümü'),
    page===3&&h('span',null,['Anlık P-T','NŞA','Ham ppm'][detached.choice]),page!==7&&h('span',{className:badgeInfo.cls},badgeInfo.text),
-   page!==7&&h('span',null,periods.find(p=>p[0]===hours)[1]+' · İstanbul')),h(ThemeButton,themeProps)),
+   page!==7&&h('span',null,'İstanbul')),h(ThemeButton,themeProps)),
+  page!==7&&h(SelectBar,{items:periods.map(p=>p[1]),choice:periods.findIndex(p=>p[0]===hours),
+   change:i=>{
+    const next=periods[i][0]
+    history.replaceState(null,'',chartWindowRoute(page,next,mode,detached.title,detached.choice))
+    change(next)
+   }}),
   showAuth&&h(AuthGate,{themeProps,auth,
    onSuccess:res=>setAuth(prev=>({...prev,authenticated:true,...res})),
    onDemo:()=>setMode('sim')}),
