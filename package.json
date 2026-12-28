@@ -27,6 +27,7 @@
       "index.html",
       "*.js",
       "*.css",
+      "ute-logo*.png",
       "runtime.config.json"
     ],
     "mac": {

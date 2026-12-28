@@ -229,9 +229,9 @@ function App(){
   onSuccess:res=>setAuth(prev=>({...prev,configured:true,authenticated:true,username:res.username,hasToken:res.hasToken})),
   onDemo:()=>setMode('sim')
  }),
- h('aside',null,h('header',null,h('div',{className:'brand'},icon('M2 15L8 4l5 9 4-7 5 9M2 20q5-4 10-1t10-1',29),h('div',null,'Akıllı Kampüs ',h('small',null,'izleme arayüzü'))),h('span',null,'Gebze İstasyonu')),
+ h('aside',null,h('div',{className:'institute'},h('img',{className:'logoColor',src:'ute-logo.png',alt:'Gebze Teknik Üniversitesi Ulaşım Teknolojileri Enstitüsü'}),h('img',{className:'logoWhite',src:'ute-logo-beyaz.png',alt:'Gebze Teknik Üniversitesi Ulaşım Teknolojileri Enstitüsü'})),h('header',null,h('div',{className:'brand'},icon('M2 15L8 4l5 9 4-7 5 9M2 20q5-4 10-1t10-1',29),h('div',null,'Akıllı Kampüs ',h('small',null,'izleme arayüzü'))),h('span',null,'Gebze İstasyonu')),
  h('nav',null,labels.map((t,i)=>h('button',{key:t,'aria-current':i===page?'page':undefined,onClick:()=>go(i,hours)},icon(names[i],19),t))),
- h('footer',null,h('b',null,'GTÜ'),h('small',null,auth.authenticated?'Oturum: '+auth.username:'Gebze Teknik Üniversitesi'))),
+ h('footer',null,h('b',null,'Proje Ekibi'),h('ul',null,team.map(([name,unit])=>h('li',{key:name},name,h('small',null,unit)))),auth.authenticated&&h('small',{className:'session'},'Oturum: '+auth.username))),
  h('main',null,h('div',{className:'row hero'},h('h1',null,titles[page]),
  h('div',{className:'row actions'},
   h(ThemeButton,themeProps),
@@ -250,5 +250,12 @@ function App(){
  h(View,{key:page,page,data,openChart}),
  h('footer',null,'Gebze İstasyonu · '+(mode==='live'&&canLive?'Canlı REST API':'Simülasyon')+' · '+(page===6?'Geçişler her aralık için toplanır.':page===2?'Olay kuralları henüz canlı kaynağa bağlanmadı.':'Her zaman aralığının son örneği gösterilir.'))))
 }
+const team=[
+ ['Arş. Gör. Tansu ÇETİN','Ulaşım Teknolojileri Enstitüsü'],
+ ['Mehmet Alper YAVUZ','Elektronik Mühendisliği'],
+ ['Yüksel YURTBAHAR','Elektronik Mühendisliği'],
+ ['Enes KOÇASLAN','Elektronik Mühendisliği'],
+ ['Esma Tuana DİKİCİ','Bilgisayar Mühendisliği']
+]
 ReactDOM.createRoot(document.getElementById('root')).render(h(App))
 </script></body></html>

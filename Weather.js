@@ -1,11 +1,11 @@
 const weatherFields=[
  ['Sıcaklık','temp','°C','sicaklik'],['Bağıl nem','hum','%','nem'],['İstasyon basıncı','pressure','hPa','basinc'],
- ['Rüzgâr hızı','wind','m/s','ruzgar_hizi'],['Yağış şiddeti','rain','mm/sa','yagis_siddeti'],['Aydınlık','light','lx','isik'],
+ ['Rüzgar hızı','wind','m/s','ruzgar_hizi'],['Yağış şiddeti','rain','mm/sa','yagis_siddeti'],['Aydınlık','light','lx','isik'],
  ['Yön','dir','°','ruzgar_yonu'],['Hamle','gust','m/s','maks_ruzgar_hizi'],['En düşük hız','low','m/s','min_ruzgar_hizi'],
  ['En düşük yön','minDir','°','min_ruzgar_yonu'],['En yüksek yön','maxDir','°','maks_ruzgar_yonu'],
  ['Deniz seviyesi basıncı','sea','hPa','slp_qnh'],['Çiy noktası','dew','°C','ciy_noktasi_td'],['Hissedilen','feel','°C','hissedilen_sicaklik'],
  ['Buhar basıncı','vapor','hPa','gercek_buhar_ea'],['Doygun buhar basıncı','sat','hPa','doygun_buhar_es'],['Karışım oranı','ratio','g/kg','karisim_orani_w'],
- ['Özgül nem','specific','g/kg','ozgul_nem_q'],['Hava yoğunluğu','density','kg/m³','hava_yogunlugu_rho'],['Rüzgâr u','u','m/s','ruzgar_u'],['Rüzgâr v','v','m/s','ruzgar_v']]
+ ['Özgül nem','specific','g/kg','ozgul_nem_q'],['Hava yoğunluğu','density','kg/m³','hava_yogunlugu_rho'],['Rüzgar u','u','m/s','ruzgar_u'],['Rüzgar v','v','m/s','ruzgar_v']]
 function Weather({data:d}){
  const fields=weatherFields.map(([name,k,unit],i)=>[name,d[k],unit,[0,1,2,3,4,5,0,2,1,1,2,1,1,2,0,1,0,1,0,0,1][i]])
  const dir=last(d.dir.filter(Number.isFinite)),bearing=Number.isFinite(dir)?['K','KD','D','GD','G','GB','B','KB'][Math.round(dir/45)%8]:'—'
@@ -13,15 +13,15 @@ function Weather({data:d}){
  const graph=(title,unit,keys,opt)=>chart(title,unit,keys.map(field),opt)
  return h(ChartGroup,null,h(Metrics,{rows:fields.slice(0,6)}),
  h('div',{className:'feature'},graph('Sıcaklık ve çiy noktası','°C',['temp','dew','feel']),
- Box('Rüzgâr yönü',h('div',{className:'wind'},h('div',{className:'compass'},
+ Box('Rüzgar yönü',h('div',{className:'wind'},h('div',{className:'compass'},
  ['K','D','G','B'].map(n=>h('b',{key:n},n)),h('div',{style:{transform:'rotate('+dir+'deg)'}},h('i'),h('i'))),
  h('div',null,h('strong',null,bearing+' · '+fmt(dir,0)+'°',h(InfoButton,{name:'Yön',unit:'°'})),h('p',null,'Hız '+fmt(last(d.wind))+' m/s'),h('p',null,'Hamle '+fmt(last(d.gust))+' m/s'))))),
  Split(graph('Bağıl nem','%',['hum'],{ceiling:100}),graph('Basınç','hPa',['pressure','sea'])),
- Split(graph('Rüzgâr hızı','m/s',['wind','gust','low'],{zero:true}),graph('Rüzgâr yönü','°',['dir','minDir','maxDir'],{zero:true,ceiling:360})),
+ Split(graph('Rüzgar hızı','m/s',['wind','gust','low'],{zero:true}),graph('Rüzgar yönü','°',['dir','minDir','maxDir'],{zero:true,ceiling:360})),
  Split(graph('Yağış şiddeti','mm/sa',['rain'],{bars:true}),graph('Aydınlık','lx',['light'],{zero:true})),
- h('details',null,h('summary',null,'Türetilmiş ölçümler ve rüzgâr bileşenleri'),
+ h('details',null,h('summary',null,'Türetilmiş ölçümler ve rüzgar bileşenleri'),
  Split(graph('Buhar basıncı','hPa',['vapor','sat']),graph('Nem oranları','g/kg',['ratio','specific'])),
- Split(graph('Hava yoğunluğu','kg/m³',['density'],{digits:3}),graph('Rüzgâr bileşenleri','m/s',['u','v']))),
+ Split(graph('Hava yoğunluğu','kg/m³',['density'],{digits:3}),graph('Rüzgar bileşenleri','m/s',['u','v']))),
  stats('Meteoroloji özeti · Grafiklerdeki örnekler',fields),
  location.protocol==='http:'&&h('details',null,h('summary',null,'Yerel API bağlantısını kontrol et'),h(ApiReadings,{hours:d.hours})))
 }

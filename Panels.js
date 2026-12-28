@@ -82,7 +82,7 @@ function Alarms({data:d}){
  }
  return h(ChartGroup,null,
  h('div',{className:'notice'},h('b',null,'Son aralıkta '+members.length+' etkin durum'),members.length?'  ·  '+members.join(', '):''),
- h(Metrics,{rows:[['Sıcaklık',d.temp,'°C',0,'Çiy noktası '+fmt(last(d.dew))+' °C'],['Bağıl nem',d.hum,'%',1,'Aydınlık '+fmt(last(d.light),0)+' lx'],['Rüzgâr hızı',d.wind,'m/s',2,'Basınç '+fmt(last(d.pressure))+' hPa'],['Yağış',d.rain,'mm/sa',3,'PM2.5  ·  '+fmt(last(d.pm25))+' '+mass]]}),
+ h(Metrics,{rows:[['Sıcaklık',d.temp,'°C',0,'Çiy noktası '+fmt(last(d.dew))+' °C'],['Bağıl nem',d.hum,'%',1,'Aydınlık '+fmt(last(d.light),0)+' lx'],['Rüzgar hızı',d.wind,'m/s',2,'Basınç '+fmt(last(d.pressure))+' hPa'],['Yağış',d.rain,'mm/sa',3,'PM2.5  ·  '+fmt(last(d.pm25))+' '+mass]]}),
  h('div',{className:'feature'},chart('Etkin durum sayısı','',[series('Toplam',count,2)],{bars:true,integer:true,caption:'Her zaman diliminde en az bir kez etkinleşen durumlar.'}),
  Box('Son aralık · 32 durum',h(Bars,{metadata:{grouped:true},rows:groups.map(([name,list],i)=>[name,100*last(grouped[i].values)/list.length,i,last(grouped[i].values)+' / '+list.length]),max:100}))),
  h('section',{className:'panel events'},h('div',{className:'row'},h('h2',null,'Olay geçmişi'),h(SelectBar,{items:['Tümü','Yalnız etkin'],choice:+active,change:i=>toggle(!!i)}),h('input',{type:'search','aria-label':'Olay ara',placeholder:'Olay ara',value:filter,onChange:e=>search(e.target.value)})),

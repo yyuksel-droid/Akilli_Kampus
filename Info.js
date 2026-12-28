@@ -2,25 +2,25 @@ const measurementNotes={
  'Sıcaklık':'İstasyonda ölçülen hava sıcaklığı.',
  'Bağıl nem':'Havadaki su buharı miktarının aynı sıcaklıktaki doygunluk düzeyine oranı.',
  'İstasyon basıncı':'İstasyonun bulunduğu yükseklikte ölçülen atmosfer basıncı.',
- 'Rüzgâr hızı':'Havanın yatay hareket hızı. Bir saniyede kat edilen mesafeyi gösterir.',
+ 'Rüzgar hızı':'Havanın yatay hareket hızı. Bir saniyede kat edilen mesafeyi gösterir.',
  'Yağış şiddeti':'Yağış bu hızda bir saat sürerse birikecek suyun yüksekliği.',
  'Yağış':'Yağışın saatlik hıza çevrilmiş değeri.',
  'Aydınlık':'İstasyonun ışık sensörüne ulaşan aydınlık düzeyi.',
- 'Yön':'Rüzgârın geldiği yön. Kuzey 0°, doğu 90° ile gösterilir.',
- 'Hamle':'Ölçüm döneminde kaydedilen en yüksek rüzgâr hızı.',
- 'En düşük hız':'Ölçüm döneminde kaydedilen en düşük rüzgâr hızı.',
- 'En düşük yön':'Dönemdeki en küçük rüzgâr yönü açısı.',
- 'En yüksek yön':'Dönemdeki en büyük rüzgâr yönü açısı.',
+ 'Yön':'Rüzgarın geldiği yön. Kuzey 0°, doğu 90° ile gösterilir.',
+ 'Hamle':'Ölçüm döneminde kaydedilen en yüksek rüzgar hızı.',
+ 'En düşük hız':'Ölçüm döneminde kaydedilen en düşük rüzgar hızı.',
+ 'En düşük yön':'Dönemdeki en küçük rüzgar yönü açısı.',
+ 'En yüksek yön':'Dönemdeki en büyük rüzgar yönü açısı.',
  'Deniz seviyesi basıncı':'Farklı yüksekliklerdeki istasyonları karşılaştırmak için deniz seviyesine indirgenen basınç.',
  'Çiy noktası':'Hava soğurken su buharının yoğuşmaya başladığı sıcaklık.',
- 'Hissedilen':'Sıcaklık, nem ve rüzgârın birlikte etkisini özetleyen sıcaklık değeri.',
+ 'Hissedilen':'Sıcaklık, nem ve rüzgarın birlikte etkisini özetleyen sıcaklık değeri.',
  'Buhar basıncı':'Havadaki su buharının toplam basınca katkısı.',
  'Doygun buhar basıncı':'Mevcut sıcaklıkta doygunluğa karşılık gelen su buharı basıncı.',
  'Karışım oranı':'Bir kilogram kuru hava başına düşen su buharı kütlesi.',
  'Özgül nem':'Bir kilogram nemli hava içindeki su buharı kütlesi.',
  'Hava yoğunluğu':'Bir metreküp havanın kütlesi.',
- 'Rüzgâr u':'Rüzgârın doğu-batı bileşeni. Pozitif değer doğuya hareketi gösterir.',
- 'Rüzgâr v':'Rüzgârın kuzey-güney bileşeni. Pozitif değer kuzeye hareketi gösterir.',
+ 'Rüzgar u':'Rüzgarın doğu-batı bileşeni. Pozitif değer doğuya hareketi gösterir.',
+ 'Rüzgar v':'Rüzgarın kuzey-güney bileşeni. Pozitif değer kuzeye hareketi gösterir.',
  'PM1.0':'1 µm ve daha küçük parçacıkların havadaki kütle konsantrasyonu.',
  'PM2.5':'2,5 µm ve daha küçük parçacıkların havadaki kütle konsantrasyonu.',
  'PM10':'10 µm ve daha küçük parçacıkların havadaki kütle konsantrasyonu.',
@@ -49,9 +49,9 @@ const measurementNotes={
  'Anomali uyarısı':'Seçilen tahmin dönemindeki ani artış ve azalışların sayısı.',
  'Sıcaklık ve çiy noktası':'Ölçülen sıcaklığı, çiy noktasını ve hissedilen sıcaklığı birlikte gösterir.',
  'Basınç':'İstasyondaki basınç ile deniz seviyesine indirgenmiş basıncı karşılaştırır.',
- 'Rüzgâr yönü':'Yön açısını ve aralıktaki uç açıları gösterir. 360° ile 0° aynı yöndür.',
+ 'Rüzgar yönü':'Yön açısını ve aralıktaki uç açıları gösterir. 360° ile 0° aynı yöndür.',
  'Nem oranları':'Su buharı kütlesini kuru hava ve nemli hava kütlesine göre karşılaştırır.',
- 'Rüzgâr bileşenleri':'Yatay rüzgârın doğu-batı ve kuzey-güney doğrultularındaki hızları.'
+ 'Rüzgar bileşenleri':'Yatay rüzgarın doğu-batı ve kuzey-güney doğrultularındaki hızları.'
 }
 
 function measurementInfo({name,unit,lines,columns,row,station,event,forecast,source,bar,share,grouped,molar,passage,band},{page,data}){
@@ -67,7 +67,7 @@ function measurementInfo({name,unit,lines,columns,row,station,event,forecast,sou
  let interval={1:'5 dk',12:'1 saat',48:'4 saat'}[data.stride]
  if(live&&weather?.[3])origin='Meteoroloji · '+weather[3]
  if(station){origin='Yerel istasyon API · '+weather?.[3];derived=false}
- if([0,2].includes(page)&&['Çiy noktası','Hissedilen','Buhar basıncı','Doygun buhar basıncı','Karışım oranı','Özgül nem','Hava yoğunluğu','Rüzgâr u','Rüzgâr v','Deniz seviyesi basıncı','Nem oranları','Rüzgâr bileşenleri'].includes(name))derived=true
+ if([0,2].includes(page)&&['Çiy noktası','Hissedilen','Buhar basıncı','Doygun buhar basıncı','Karışım oranı','Özgül nem','Hava yoğunluğu','Rüzgar u','Rüzgar v','Deniz seviyesi basıncı','Nem oranları','Rüzgar bileşenleri'].includes(name))derived=true
  if(page===2&&name==='PM2.5')origin=live?'Partikül sensörleri':origin
  if(grouped){text='Bu grupta son zaman aralığında etkin olan koşulların sayısı.';unit='durum'}
  if(page===5&&['PM2.5','PM10'].includes(name)&&!unit)unit=mass
@@ -157,7 +157,7 @@ function measurementInfo({name,unit,lines,columns,row,station,event,forecast,sou
  if(live&&page===4&&name==='Ham sensör')origin='Gaz istasyonu · ppm'
  if(live&&page===3&&gas&&unit==='ppm')origin='Gaz istasyonu · '+LIVE_GAS_FIELDS[gases.indexOf(gas)]+' (ppm)'
  if(live&&page===1&&name!=='İnce partikül payı')origin='Hava kalitesi servisi · Partikül kayıtları'
- if(page===0&&name==='Rüzgâr hızı'&&lines)text='Rüzgâr hızını, en yüksek hamleyi ve en düşük hızı aynı dönemde karşılaştırır.'
+ if(page===0&&name==='Rüzgar hızı'&&lines)text='Rüzgar hızını, en yüksek hamleyi ve en düşük hızı aynı dönemde karşılaştırır.'
  if(page===3&&columns?.[0]==='Gaz')text=gas[1]+' için anlık, normal ve ham değerler ile ilk örneğe göre yüzde değişimleri gösterir.'
  if(page===1&&name==='İnce partikül payı'&&live)origin='Partikül sensörleri · PM2.5 ve PM10'
  if(page===6&&name==='Son kaydın yaşı')unit='ms'

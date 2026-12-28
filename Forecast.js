@@ -63,7 +63,7 @@ function Forecast({choice}={}){
   ['temp','Sıcaklık','°C'],
   ['hum','Nem','%'],
   ['pressure','Basınç','hPa'],
-  ['wind','Rüzgâr','m/s'],
+  ['wind','Rüzgar','m/s'],
   ['pm25','PM2.5','µg/m³'],
   ['pm10','PM10','µg/m³'],
   ['hki','Ulusal HKİ','puan'],

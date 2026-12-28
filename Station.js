@@ -1,7 +1,7 @@
 const eventsByGroup={
  'Yağış ve hava değişimi':'Yağmur başladı|Yağmur yaklaşıyor|Yağmur durdu|Sağanak / gök gürültülü fırtına|Fırtına yaklaşıyor|Kar / karla karışık yağmur ihtimali|Dondurucu yağmur / buzlanma|Hava açıldı',
  'Görüş, nem ve sıcaklık':'Sis|Pus / duman (kuru)|Çiy|Kırağı / zirai don|Sıcak stresi|Soğuk stresi|Yangın riski',
- 'Kirlilik ve atmosfer':'Durgun hava / inversiyon şüphesi|Toz taşınımı|Kömür / odun dumanı|Trafik piki|Fotokimyasal ozon|Sanayi / baca etkisi|Yakın yanma kaynağı|Yağmurla temizlenme|Rüzgârla temizlenme|Rüzgârla toz kalkması|Durgun havada HKİ kötüleşmesi',
+ 'Kirlilik ve atmosfer':'Durgun hava / inversiyon şüphesi|Toz taşınımı|Kömür / odun dumanı|Trafik piki|Fotokimyasal ozon|Sanayi / baca etkisi|Yakın yanma kaynağı|Yağmurla temizlenme|Rüzgarla temizlenme|Rüzgarla toz kalkması|Durgun havada HKİ kötüleşmesi',
  'Sensör tutarlılığı':'Yağış sensörü şüpheli|Nem kaynaklı PM sapması|Partikül sırası bozuk|Işık sensörü şüpheli|Veri kesildi|Donmuş değer'}
 function matrix(title,columns,rows,metadata={}){
  return h('div',{className:'matrix',key:title},h('table',null,h('caption',null,title),

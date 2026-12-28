@@ -94,7 +94,7 @@ async function proxyMl(req, res, remotePath, method = 'GET', bodyObj = null) {
 
 const STATIC_FILES = new Set([
   'index.html', 'Station.js', 'Info.js', 'LiveData.js', 'Movement.js', 'Weather.js',
-  'Forecast.js', 'panels.css', 'Panels.js', 'react.js', 'react-dom.js'
+  'Forecast.js', 'panels.css', 'Panels.js', 'react.js', 'react-dom.js', 'ute-logo.png', 'ute-logo-beyaz.png'
 ])
 
 const memo = new Map()
@@ -700,7 +700,7 @@ function start(options = {}) {
       res.writeHead(404).end()
       return
     }
-    res.setHeader('Content-Type', (file.endsWith('css') ? 'text/css' : file.endsWith('js') ? 'text/javascript' : 'text/html') + '; charset=utf-8')
+    res.setHeader('Content-Type', file.endsWith('png') ? 'image/png' : (file.endsWith('css') ? 'text/css' : file.endsWith('js') ? 'text/javascript' : 'text/html') + '; charset=utf-8')
     res.end(fs.readFileSync(__dirname + '/' + file))
   })
 
