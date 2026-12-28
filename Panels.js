@@ -3,7 +3,7 @@ function Dust({data:d}){
  const [mode,set]=React.useState(3)
  const rows=[['PM1.0',d.pm1,mass,0],['PM2.5',d.pm25,mass,1],['PM10',d.pm10,mass,2],['TSP',d.tsp,mass,3]]
  const lines=rows.map(([n,a,,c])=>series(n,a,c))
- return h(React.Fragment,null,h(Metrics,{rows}),
+ return h(ChartGroup,null,h(Metrics,{rows}),
  h('div',{className:'feature'},chart('Partikül konsantrasyonları',mass,lines.slice(0,3)),
  Box('Boyutlara göre karşılaştırma',h(SelectBar,{items:['Min.','Ort.','Maks.','Son'],choice:mode,change:set}),
  h(Bars,{rows:rows.map(([n,a,,c])=>[n,[Math.min(...a),avg(a),Math.max(...a),last(a)][mode],c])}),h('small',null,mass+' · TSP, toplam askıda partikül maddedir.'))),
@@ -11,29 +11,29 @@ function Dust({data:d}){
  chart('İnce partikül payı','%',[series('PM2.5 / PM10',d.pm25.map((v,i)=>d.pm10[i]>0?100*v/d.pm10[i]:NaN),1)],{digits:1})),
  stats('Partikül özeti',rows))
 }
-function Gases({data:d}){
- const [mode,set]=React.useState(0)
+function Gases({data:d,choice}){
+ const [mode,set]=React.useState([0,1,2].includes(+choice)?+choice:0)
  const unit=mode===2?'ppm':mass,key=['pt','std','ppm'][mode]
  const rows=gases.map(([n,label],i)=>[n+' · '+label,d[key+i],unit,i,null,null,mode===2?5:2])
  const lines=rows.map(([name,a],i)=>series(gases[i][0],a,i))
- const precision={digits:mode===2?5:2}
+ const precision={choice:mode,digits:mode===2?5:2}
  const change=a=>Number.isFinite(a[0])&&a[0]!==0&&Number.isFinite(last(a))?fmt((last(a)/a[0]-1)*100)+' %':'—'
- return h(React.Fragment,null,h(SelectBar,{items:['Anlık sıcaklık ve basınç','Normal şartlar (NŞA)','Ham ppm'],choice:mode,change:set}),h(Metrics,{rows}),
+ return h(ChartGroup,null,h(SelectBar,{items:['Anlık sıcaklık ve basınç','Normal şartlar (NŞA)','Ham ppm'],choice:mode,change:set}),h(Metrics,{rows}),
  chart('Ozon, azot dioksit ve kükürt dioksit',unit,lines.slice(0,3),precision),
  Split(chart('Karbonmonoksit',unit,[lines[3]],precision),chart('Karbondioksit',unit,[lines[4]],precision)),
  stats('Seçili birimde gaz özeti',rows),
  matrix('Birimler ve ilk değere göre değişim',['Gaz','Anlık '+mass,'NŞA '+mass,'Ham ppm','Δ anlık','Δ NŞA','Δ ham'],
  gases.map(([name],i)=>{const a=[d['pt'+i],d['std'+i],d['ppm'+i]];return [name,...a.map(last),...a.map(change)]})))
 }
-function Conversion({data:d}){
- const [i,set]=React.useState(0)
+function Conversion({data:d,choice}){
+ const [i,set]=React.useState(gases[choice]?+choice:0)
  const ppm=d['ppm'+i],pt=d['pt'+i],std=d['std'+i],line=d['line'+i]
  const delta=(a,b)=>a.map((n,j)=>Number.isFinite(n)&&Number.isFinite(b[j])&&b[j]!==0?100*(n/b[j]-1):NaN)
  const rows=[['Ham sensör',ppm,'ppm',0,gases[i][1],null,5],['Anlık P-T',pt,mass,1,fmt(last(d.temp))+' °C · '+fmt(last(d.pressure))+' hPa'],['Normal şartlar',std,mass,2,'0 °C · 1.013,25 hPa'],['Anlık / NŞA farkı',delta(pt,std),'%',3]]
- return h(React.Fragment,null,h(SelectBar,{items:gases.map(g=>g[0]),choice:i,change:set}),h(Metrics,{rows}),
- Split(chart(gases[i][0]+' · Ham sensör','ppm',[series('Ham ölçüm',ppm)],{digits:i===4?2:5}),
- chart('Kütle konsantrasyonu',mass,[series('Anlık P-T',pt,1),series('NŞA',std,2)])),
- Split(chart('Hat ve formül farkı','%',[series('Bağıl fark',delta(line,pt),3)],{digits:3,caption:'Örnek hat değeri ile formül sonucunun yüzde farkı.'}),
+ return h(ChartGroup,null,h(SelectBar,{items:gases.map(g=>g[0]),choice:i,change:set}),h(Metrics,{rows}),
+ Split(chart(gases[i][0]+' · Ham sensör','ppm',[series('Ham ölçüm',ppm)],{choice:i,digits:i===4?2:5}),
+ chart('Kütle konsantrasyonu',mass,[series('Anlık P-T',pt,1),series('NŞA',std,2)],{choice:i})),
+ Split(chart('Hat ve formül farkı','%',[series('Bağıl fark',delta(line,pt),3)],{choice:i,digits:3,caption:'Örnek hat değeri ile formül sonucunun yüzde farkı.'}),
  Box('Molar hacim · L/mol',h(Bars,{rows:[['İstasyon',last(d.volume),1],['NŞA',22.414,2],['25 °C',24.45,3]]}),
  h('p',null,'Konsantrasyon (µg/m³) = ppm × molar kütle × 1.000 / molar hacim'),
  h('p',null,gases[i][0]+' · '+fmt(gases[i][2],3)+' g/mol'))),
@@ -49,7 +49,7 @@ function Air({data:d}){
  const index=band(last(d.hki))
  const parts=['PM10','O₃','NO₂','SO₂','CO'].map((k,i)=>series(k,d['idx'+i],i))
  const rows=[['Ulusal HKİ',d.hki,'',0,bands[index]],['NŞA',d.norm,'HKİ',1],['PM2.5',d.pm25,mass,2],['PM10',d.pm10,mass,3]]
- return h(React.Fragment,null,h(Metrics,{rows}),
+ return h(ChartGroup,null,h(Metrics,{rows}),
  Box('HKİ sınıfları',h('div',{className:'scaleHK'},bands.map((n,i)=>h('div',{key:n,style:{borderTopColor:palette[i]},className:index===i?'chosen':''},h('b',null,n),h('small',null,limits[i]+'–'+(limits[i+1]-1)),index===i&&h('strong',null,'● '+last(d.hki)))))),
  h('div',{className:'feature'},chart('Hava kalitesi indeksi','HKİ',[series('Anlık',d.hki),series('NŞA',d.norm,1)],{zero:true,threshold:50,caption:'Kesikli çizgi iyi sınıfının üst sınırını gösterir (50).'}),
  Box('Sınıflara göre örnekler',h('div',{className:'share'},bands.map((name,i)=>{
@@ -80,7 +80,7 @@ function Alarms({data:d}){
     cursor!=null&&h('path',{d:'M'+1000*(chosen+.5)/a.length+' 0v20',stroke:'var(--ink)',strokeWidth:3})),
    h('b',{className:a[chosen]?'alert':''},a[chosen]?'Etkin':'Yok'))
  }
- return h(React.Fragment,null,
+ return h(ChartGroup,null,
  h('div',{className:'notice'},h('b',null,'Son aralıkta '+members.length+' etkin durum'),members.length?'  ·  '+members.join(', '):''),
  h(Metrics,{rows:[['Sıcaklık',d.temp,'°C',0,'Çiy noktası '+fmt(last(d.dew))+' °C'],['Bağıl nem',d.hum,'%',1,'Aydınlık '+fmt(last(d.light),0)+' lx'],['Rüzgâr hızı',d.wind,'m/s',2,'Basınç '+fmt(last(d.pressure))+' hPa'],['Yağış',d.rain,'mm/sa',3,'PM2.5  ·  '+fmt(last(d.pm25))+' '+mass]]}),
  h('div',{className:'feature'},chart('Etkin durum sayısı','',[series('Toplam',count,2)],{bars:true,integer:true,caption:'Her zaman diliminde en az bir kez etkinleşen durumlar.'}),

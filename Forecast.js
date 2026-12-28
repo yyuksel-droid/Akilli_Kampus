@@ -1,6 +1,9 @@
-function Forecast(){
- const [hours,setHours]=React.useState(24)
- const [metric,setMetric]=React.useState('temp')
+function Forecast({choice}={}){
+ const {detached}=React.useContext(Timeline)||{}
+ const [expanded,expand]=React.useState(false)
+ const [initialMetric,initialHours]=(choice||'').split(':')
+ const [hours,setHours]=React.useState([6,24,72,168].includes(+initialHours)?+initialHours:24)
+ const [metric,setMetric]=React.useState(/^[a-z0-9]+$/.test(initialMetric)?initialMetric:'temp')
  const [state,setState]=React.useState({loading:true,error:'',data:null,busy:false,syncMsg:''})
 
  const activeHours=React.useRef(hours)
@@ -32,7 +35,9 @@ function Forecast(){
  React.useEffect(()=>{
   loadForecast(hours)
   const timer=setInterval(()=>loadForecast(hours),60000)
-  return ()=>{clearInterval(timer);activeRequest.current?.abort()}
+  function stop(){clearInterval(timer);activeRequest.current?.abort()}
+  window.addEventListener('pagehide',stop)
+  return ()=>{window.removeEventListener('pagehide',stop);stop()}
  },[hours,loadForecast])
 
  async function triggerRetrain(){
@@ -97,6 +102,26 @@ function Forecast(){
  const chartTimes=points.map(p=>new Date(p.timestamp).getTime())
  const horizonChoices=[[6,'6 sa'],[24,'24 sa'],[72,'72 sa'],[168,'7 gün']]
 
+ const title=activeMeta[1]+' tahmini ('+hours+' saat)'
+ const plot=h(ForecastPlot,{times:chartTimes,lines:chartLines,unit:activeMeta[2],expanded})
+ if(detached){
+  const content=h(React.Fragment,null,
+   h('div',{className:'chartHeader'},h('h2',null,title),h('span',{className:sourceBadge.cls},sourceBadge.text),
+    points.length>0&&h('button',{className:'enlarge',onClick:()=>expand(!expanded)},expanded?'Kapat':'Pencereye sığdır')),
+   points.length?plot:h('p',null,state.error||(state.loading?'Yükleniyor…':'Bu metrik için güncel tahmin yok.')))
+  return h(React.Fragment,null,
+   h(SelectBar,{items:horizonChoices.map(item=>item[1]),choice:horizonChoices.findIndex(item=>item[0]===hours),
+    change:i=>{
+     const next=horizonChoices[i][0]
+     const params=new URLSearchParams(location.hash.split('?')[1])
+     params.set('choice',metric+':'+next)
+     params.set('chart',activeMeta[1]+' tahmini ('+next+' saat)')
+     history.replaceState(null,'',location.hash.split('?')[0]+'?'+params)
+     document.title=params.get('chart')
+     setHours(next)
+    }}),
+   h('section',{className:'panel graph'},expanded?h(WindowChart,{onExit:()=>expand(false)},content):content))
+ }
  return h('div',{className:'stack'},
   h('div',{className:'notice'},
    h('div',{className:'row',style:{justifyContent:'space-between',alignItems:'center',gap:'12px',flexWrap:'wrap'}},
@@ -145,8 +170,7 @@ function Forecast(){
    ['Anomali uyarısı',[],'olay',4,'Ani düşüş / yükseliş',String(anomalies.length),0]
   ]}),
 
-  isReady&&points.length>0&&Box(activeMeta[1]+' tahmini ('+hours+' saat)',
-   h(ForecastPlot,{times:chartTimes,lines:chartLines,unit:activeMeta[2]})),
+  isReady&&points.length>0&&Box(title,h(DetachButton,{title,choice:metric+':'+hours}),plot),
 
   isReady&&Split(
    Box('Beklenen hava / hava kalitesi riskleri',
@@ -182,8 +206,19 @@ function Forecast(){
  )
 }
 
-function ForecastPlot({times,lines,unit}){
- const w=860,ht=240,pad={l:56,r:18,t:18,b:34}
+function ForecastPlot({times,lines,unit,expanded}){
+ const frame=React.useRef(null)
+ const [size,resize]=React.useState({w:860,ht:240})
+ React.useLayoutEffect(()=>{
+  if(!expanded||!frame.current)return
+  const observer=new ResizeObserver(([entry])=>{
+   resize({w:Math.max(260,Math.floor(entry.contentRect.width)),ht:Math.max(160,Math.floor(entry.contentRect.height))})
+  })
+  observer.observe(frame.current)
+  return ()=>observer.disconnect()
+ },[expanded,times.length])
+ const {w,ht}=size
+ const pad={l:56,r:18,t:18,b:34}
  const all=lines.flatMap(l=>l.values).filter(v=>typeof v==='number'&&Number.isFinite(v))
  if(!all.length)return h('p',null,'Tahmin verisi yok.')
  let min=Math.min(...all),max=Math.max(...all)
@@ -191,7 +226,7 @@ function ForecastPlot({times,lines,unit}){
  const x=i=>pad.l+(i/Math.max(1,times.length-1))*(w-pad.l-pad.r)
  const y=v=>pad.t+(1-(v-min)/(max-min))*(ht-pad.t-pad.b)
  const ticks=4
- return h('div',{className:'chartWrap'},
+ return h('div',{className:'chartWrap',ref:frame},
   h('svg',{viewBox:`0 0 ${w} ${ht}`,style:{width:'100%',height:'auto',display:'block'}},
    Array.from({length:ticks+1},(_,i)=>{
     const tv=min+(i/ticks)*(max-min)

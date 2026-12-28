@@ -1,6 +1,6 @@
 const fs=require('fs')
 const vm=require('vm')
-const ctx={location:{hash:''},document:{documentElement:{dataset:{}},getElementById:()=>null},ReactDOM:{createRoot:()=>({render:()=>{}})}}
+const ctx={URLSearchParams,innerHeight:720,location:{hash:''},document:{documentElement:{dataset:{}},getElementById:()=>null},ReactDOM:{createRoot:()=>({render:()=>{}})}}
 ctx.window=ctx
 ctx.self=ctx
 vm.createContext(ctx)
@@ -23,10 +23,13 @@ R.useMemo=f=>f()
 R.useCallback=f=>f
 R.useRef=x=>({current:x})
 let scope,plots
+const windows=[]
+ctx.open=url=>windows.push(url)
 R.useContext=()=>scope
 function render(el){
  if(Array.isArray(el))return el.map(render).join(' ')
  if(!el||typeof el!=='object')return el??''
+ if(el.props?.title==='Ayrı pencerede aç')el.props.onClick()
  if(typeof el.type==='function')return render(el.type(el.props))
  if(el.type===runProvider)scope=el.props.value
  if(el.props.className==='plot')plots++
@@ -103,12 +106,25 @@ for(const [hours,,stride] of run('periods')){
 
  for(let i=0;i<tabs.length;i++){
   ctx.location.hash='#'+encodeURI(tabs[i]+'|'+hours)
+  windows.length=0
   const app=run('App()')
   plots=0
   const text=render(app)
   assert.ok(text.includes('Siyah tema'))
   assert.ok(text.includes('Simülasyon')&&text.includes(run('titles['+i+']'))&&(i===7?text.includes('Öz-eğitimli'):plots>0),'Missing page '+i)
   assert.doesNotMatch(text,/NaN|Infinity|undefined/)
+  if(i===7)continue
+  assert.equal(windows.length,plots)
+  for(const url of hours===6?windows.slice():windows.slice(0,1)){
+   ctx.location.hash=url
+   const params=new URLSearchParams(url.split('?')[1])
+   assert.equal(params.get('mode'),'sim')
+   plots=0
+   const single=render(run('App()'))
+   assert.equal(plots,1,url)
+   assert.ok(single.includes(params.get('chart')),url)
+   assert.equal(scope.data.hours,hours)
+  }
  }
  console.log(hours+' sa · '+tabs.length+' pano doğrulandı')
 }
@@ -119,6 +135,12 @@ const forecast={ready:true,trainedAt:end,lastObserved:{temp:end},totalSamples:72
 R.useState=initial=>initial?.syncMsg===''?[{...initial,loading:false,data:forecast},()=>{}]:useState(initial)
 try{
  const screen=render(run('Forecast()'))
+ const forecastRoute=windows.at(-1)
+ assert.equal(new URLSearchParams(forecastRoute.split('?')[1]).get('choice'),'temp:24')
+ ctx.location.hash=forecastRoute
+ const detachedForecast=render(run('App()'))
+ assert.match(detachedForecast,/Sıcaklık tahmini/)
+ assert.doesNotMatch(detachedForecast,/Öz-eğitimli/)
  assert.ok(screen.includes('Son ölçüm')&&screen.includes('Sıcaklık tahmini'))
  assert.doesNotMatch(screen,/NaN|Infinity|undefined/)
 }finally{

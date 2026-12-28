@@ -6,6 +6,10 @@
  --ink:#153544;--dim:#506b78;--line:#dce6e9;--teal:#00796f;--gap:15px;--side:198px}
 body{margin:0;background:#f2f6f7;color:var(--ink);font:14px "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
 button,select,input{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:white;border-radius:8px;padding:8px 12px}
+main.singleChart{margin:0;padding:clamp(12px,3vw,36px);min-width:0;display:flex;flex-direction:column;min-height:100dvh;gap:12px}
+.singleChart .toolbar{justify-content:space-between;flex-wrap:wrap;margin-bottom:0}
+.singleChart .meta{flex-wrap:wrap}
+.singleChart .chartHeader{flex-wrap:wrap}
 button,.brand,.row,.meta,.chartHeader,.legend,.metricLabel,.wind,.actions{display:flex;align-items:center;gap:8px}
 button:enabled:hover{border-color:var(--teal);color:var(--teal)}
 button:focus-visible,summary:focus-visible,svg:focus-visible{outline:3px solid #4791d9;outline-offset:2px}
@@ -50,7 +54,18 @@ details{padding:0 17px}summary{padding:16px 0;cursor:pointer;font-weight:600}det
 .events details{margin-top:10px;border:0;border-top:1px solid var(--line);border-radius:0;padding:0;box-shadow:none}.eventRow{display:grid;grid-template-columns:minmax(130px,25%) 1fr 80px;align-items:center;gap:10px;margin:7px 0;font-size:.94em}.eventRow svg{width:100%;height:16px;border-radius:3px;background:#e5edef;cursor:crosshair}.eventRow b{color:#5c737e;font-weight:500}.eventRow .alert{color:#b45310;font-weight:650}
 .matrix{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:.96em}caption{text-align:left;font-size:1.13em;font-weight:650;margin-bottom:14px}
 th,td{text-align:right;padding:10px;border-bottom:1px solid #e4ecee}th:first-child,td:first-child{text-align:left}th{background:#f0f5f6;color:#466371;font-weight:600}tbody tr:hover{background:#effafa}td .spark{height:25px;width:120px;margin-left:auto}
-dialog{border:0;border-radius:16px;padding:24px;color:var(--ink);max-width:94vw}dialog::backdrop{background:#0d283975}dialog.expanded{width:92vw}#cameras button{margin-top:18px}
+dialog{border:0;border-radius:16px;padding:24px;color:var(--ink);max-width:94vw}dialog::backdrop{background:#0d283975}dialog.expanded[open]{
+ position:fixed;inset:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;
+ border-radius:0;padding:clamp(10px,2vw,24px);background:var(--surface);
+ display:flex;flex-direction:column;overflow:auto
+}
+dialog.expanded .chartHeader{flex-wrap:wrap}
+dialog.expanded .plot,.singleChart .graph>.plot{flex:1;min-height:140px}
+.singleChart .graph{display:flex;flex-direction:column;flex:1}
+.singleChart .switches{align-self:flex-start;flex-wrap:wrap}
+dialog.expanded .chartWrap{flex:1;min-height:160px;position:relative}
+dialog.expanded .chartWrap svg{position:absolute;inset:0;width:100%;height:100%!important}
+#cameras button{margin-top:18px}
 .wall aside{display:none}.wall main{margin:0;font-size:clamp(16px,1.2vw,28px)}.wall .metrics strong{font-size:1.85em}.wall .badge,.wall .plot svg{font-size:15px}
 @media(max-width:1200px){:root{--side:174px;--gap:12px}nav button{padding:11px 7px;gap:9px}.metrics{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}.metrics:has(section:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr))}.feature{grid-template-columns:minmax(0,1.55fr) minmax(305px,1fr)}.panel{padding:15px}.meta .granularity{display:none}}
 @media(max-width:990px){.feature,.split{grid-template-columns:minmax(0,1fr)}.wind{min-height:175px;justify-content:center;gap:32px}.scaleHK{grid-template-columns:repeat(3,1fr)}}

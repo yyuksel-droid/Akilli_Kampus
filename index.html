@@ -22,12 +22,16 @@ applyTheme(readTheme())
 <script src="Weather.js"></script><script src="Panels.js"></script>
 <script src="Movement.js"></script><script src="Forecast.js"></script>
 <script>
-function View({page,data}){
+function chartWindowRoute(page,hours,mode,title,choice){
+ const query=new URLSearchParams({chart:title,mode,choice})
+ return '#'+encodeURI(tabs[page]+'|'+hours)+'?'+query
+}
+function View({page,data,detached,openChart}){
  const [selection,pick]=React.useState(null)
  const cursor=selection?.data===data?selection.index:null
  const setCursor=React.useCallback(index=>pick(prev=>index==null?null:prev?.index===index&&prev.data===data?prev:{index,data}),[data])
  const Screen=[Weather,Dust,Alarms,Gases,Conversion,Air,Movement,Forecast][page]
- return h(Timeline.Provider,{value:{data,cursor,setCursor}},h(Screen,{data}))
+ return h(Timeline.Provider,{value:{data,cursor,setCursor,detached,openChart}},h(Screen,{data,choice:detached?.choice}))
 }
 function ThemeButton({theme,toggle}){
  const dark=theme==='dark'
@@ -90,10 +94,13 @@ function App(){
   return ()=>window.removeEventListener('storage',onStorage)
  },[])
  const canLive=location.protocol==='http:'||location.protocol==='https:'
- const hash=decodeURI(location.hash.slice(1)).split('|')
+ const [path,query]=location.hash.slice(1).split('?')
+ const hash=decodeURI(path).split('|')
+ const params=new URLSearchParams(query||'')
+ const detached=params.has('chart')?{title:params.get('chart'),choice:params.get('choice')}:null
  const [page,set]=React.useState(Math.max(0,tabs.indexOf(hash[0]==='İzleme İstasyonu Kamera Verileri V2'?'Kameralar':hash[0])))
  const [hours,change]=React.useState(periods.some(p=>p[0]===+hash[1])?+hash[1]:24)
- const [mode,setMode]=React.useState(canLive?'live':'sim')
+ const [mode,setMode]=React.useState(canLive&&params.get('mode')!=='sim'?'live':'sim')
  const [wall,setWall]=React.useState(false)
  const [end,update]=React.useState(()=>Math.floor(Date.now()/step)*step)
  const [auth,setAuth]=React.useState({checked:!canLive,configured:false,authenticated:false,hasToken:false,username:null,apiUrl:'',apiMode:'flux'})
@@ -101,20 +108,25 @@ function App(){
 
  React.useEffect(()=>{
   const timer=setInterval(()=>update(Math.floor(Date.now()/step)*step),15000)
-  return ()=>clearInterval(timer)
+  function stopClock(){clearInterval(timer)}
+  window.addEventListener('pagehide',stopClock)
+  return ()=>{window.removeEventListener('pagehide',stopClock);stopClock()}
  },[])
 
  React.useEffect(()=>{
-  if(!canLive)return
-  fetch('/api/auth/status').then(r=>r.json()).then(json=>{
+  if(!canLive||mode==='sim')return
+  const controller=new AbortController()
+  fetch('/api/auth/status',{signal:controller.signal}).then(r=>r.json()).then(json=>{
    setAuth({checked:true,...json})
   }).catch(()=>{
+   if(controller.signal.aborted)return
    setAuth(prev=>({...prev,checked:true}))
   })
- },[canLive])
+  return ()=>controller.abort()
+ },[canLive,mode])
 
  React.useEffect(()=>{
-  if(mode!=='live'||!canLive||!auth.authenticated)return
+  if(mode!=='live'||!canLive||!auth.authenticated||(detached&&page===7))return
   let timer
   const controller=new AbortController()
   async function fetchSource(path,range=hours){
@@ -130,10 +142,10 @@ function App(){
   async function load(){
    setLive(prev=>({...prev,status:prev.payload?'refreshing':'loading'}))
    const [w,a,m,fixed]=await Promise.allSettled([
-    fetchSource('/api/weather'),
-    fetchSource('/api/air-quality'),
-    fetchSource('/api/movement'),
-    hours===24?null:fetchSource('/api/movement',24)
+    !detached||page===0||page===4?fetchSource('/api/weather'):null,
+    !detached||[1,2,3,4,5].includes(page)?fetchSource('/api/air-quality'):null,
+    !detached||page===6?fetchSource('/api/movement'):null,
+    detached||hours===24?null:fetchSource('/api/movement',24)
    ])
    if(controller.signal.aborted)return
    const errors=[]
@@ -157,7 +169,9 @@ function App(){
    timer=setTimeout(load,60000)
   }
   load()
-  return ()=>{clearTimeout(timer);controller.abort()}
+  function stop(){clearTimeout(timer);controller.abort()}
+  window.addEventListener('pagehide',stop)
+  return ()=>{window.removeEventListener('pagehide',stop);stop()}
  },[hours,mode,canLive,auth.authenticated])
 
  async function logout(){
@@ -187,6 +201,28 @@ function App(){
  const labels=['Meteoroloji','Partikül madde','Hava olayları','Gazlar','Ham değerler','Ulusal HKİ','Kameralar','Tahmin & AI']
  const showAuth=canLive&&mode==='live'&&auth.checked&&!auth.authenticated
 
+ function openChart(title,choice=''){
+  window.open(chartWindowRoute(page,hours,mode,title,choice),'_blank','width=1080,height=680')
+ }
+ React.useEffect(()=>{if(detached)document.title=detached.title},[detached?.title])
+ if(detached)return h('main',{className:'singleChart'},
+  h('div',{className:'row toolbar'},h('div',{className:'meta'},
+   h('span',null,labels[page]),
+   page===4&&h('span',null,gases[detached.choice]?.[0]),
+   page===6&&h('span',null,sites[detached.choice]||'Tümü'),
+   page===3&&h('span',null,['Anlık P-T','NŞA','Ham ppm'][detached.choice]),page!==7&&h('span',{className:badgeInfo.cls},badgeInfo.text),
+   page!==7&&h('span',null,'İstanbul')),h(ThemeButton,themeProps)),
+  page!==7&&h(SelectBar,{items:periods.map(p=>p[1]),choice:periods.findIndex(p=>p[0]===hours),
+   change:i=>{
+    const next=periods[i][0]
+    history.replaceState(null,'',chartWindowRoute(page,next,mode,detached.title,detached.choice))
+    change(next)
+   }}),
+  showAuth&&h(AuthGate,{themeProps,auth,
+   onSuccess:res=>setAuth(prev=>({...prev,authenticated:true,...res})),
+   onDemo:()=>setMode('sim')}),
+  liveState.errors.length>0&&auth.authenticated&&mode==='live'&&h('p',{role:'alert'},liveState.errors.join(' · ')),
+  !showAuth&&(mode==='sim'||auth.authenticated)&&h(View,{page,data,detached}))
  return h('div',{className:wall?'app wall':'app'},
  showAuth&&h(AuthGate,{themeProps,
   auth,
@@ -211,7 +247,7 @@ function App(){
  mode==='live'&&canLive&&auth.authenticated&&liveState.errors.length>0&&h('div',{className:'notice'},
   h('b',null,'API bağlantı uyarısı'),
   '  ·  '+liveState.errors.join('  |  ')),
- h(View,{key:page,page,data}),
+ h(View,{key:page,page,data,openChart}),
  h('footer',null,'Gebze İstasyonu · '+(mode==='live'&&canLive?'Canlı REST API':'Simülasyon')+' · '+(page===6?'Geçişler her aralık için toplanır.':page===2?'Olay kuralları henüz canlı kaynağa bağlanmadı.':'Her zaman aralığının son örneği gösterilir.'))))
 }
 ReactDOM.createRoot(document.getElementById('root')).render(h(App))
