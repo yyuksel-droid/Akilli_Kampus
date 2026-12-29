@@ -2,7 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { buildFeatures, dot, LATEST_MODEL_PATH, MODELS_HISTORY_DIR, METRICS } = require('./train.cjs');
+const { buildFeatures, dot, LATEST_MODEL_PATH, MODELS_HISTORY_DIR, METRICS } = require('../docker-ai-server/train.cjs');
 
 const METRIC_LABELS = {
   temp: { label: 'Sıcaklık', unit: '°C' },
