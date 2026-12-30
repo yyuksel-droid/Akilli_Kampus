@@ -15,23 +15,24 @@ function saveTheme(theme){
 }
 applyTheme(readTheme())
 </script>
-<title>Akıllı Kampüs izleme arayüzü</title><link rel="stylesheet" href="panels.css">
+<title>Akıllı Kampüs izleme arayüzü</title><link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="panels.css">
 </head><body><div id="root"></div>
 <script src="react.js"></script><script src="react-dom.js"></script>
 <script src="Station.js"></script><script src="Info.js"></script><script src="LiveData.js"></script>
 <script src="Weather.js"></script><script src="Panels.js"></script>
 <script src="Movement.js"></script><script src="Forecast.js"></script>
+<script src="leaflet.js"></script><script src="SensorLocations.js"></script><script src="SensorMap.js"></script>
 <script>
 function chartWindowRoute(page,hours,mode,title,choice){
  const query=new URLSearchParams({chart:title,mode,choice})
  return '#'+encodeURI(tabs[page]+'|'+hours)+'?'+query
 }
-function View({page,data,detached,openChart}){
+function View({page,data,detached,openChart,openPage}){
  const [selection,pick]=React.useState(null)
  const cursor=selection?.data===data?selection.index:null
  const setCursor=React.useCallback(index=>pick(prev=>index==null?null:prev?.index===index&&prev.data===data?prev:{index,data}),[data])
- const Screen=[Weather,Dust,Alarms,Gases,Conversion,Air,Movement,Forecast][page]
- return h(Timeline.Provider,{value:{page,data,cursor,setCursor,detached,openChart}},h(Screen,{data,choice:detached?.choice}))
+ const Screen=[Weather,Dust,Alarms,Gases,Conversion,Air,Movement,Forecast,SensorMap][page]
+ return h(Timeline.Provider,{value:{page,data,cursor,setCursor,detached,openChart}},h(Screen,{data,choice:detached?.choice,openPage}))
 }
 function ThemeButton({theme,toggle}){
  const dark=theme==='dark'
@@ -98,7 +99,10 @@ function App(){
  const hash=decodeURI(path).split('|')
  const params=new URLSearchParams(query||'')
  const detached=params.has('chart')?{title:params.get('chart'),choice:params.get('choice')}:null
- const [page,set]=React.useState(Math.max(0,tabs.indexOf(hash[0]==='İzleme İstasyonu Kamera Verileri V2'?'Kameralar':hash[0])))
+ const [page,set]=React.useState(()=>{
+  const index=tabs.indexOf(hash[0]==='İzleme İstasyonu Kamera Verileri V2'?'Kameralar':hash[0])
+  return index<0?MAP_PAGE:index
+ })
  const [hours,change]=React.useState(periods.some(p=>p[0]===+hash[1])?+hash[1]:24)
  const [mode,setMode]=React.useState(canLive&&params.get('mode')!=='sim'?'live':'sim')
  const [wall,setWall]=React.useState(false)
@@ -198,7 +202,9 @@ function App(){
 
  const route=(p,t)=>'#'+encodeURI(tabs[p]+'|'+t)
  function go(p,t){set(p);change(t);history.replaceState(null,'',route(p,t));window.scrollTo(0,0)}
- const labels=['Meteoroloji','Partikül madde','Hava olayları','Gazlar','Ham değerler','Ulusal HKİ','Kameralar','Tahmin & AI']
+ const labels=['Meteoroloji','Partikül madde','Hava olayları','Gazlar','Ham değerler','Ulusal HKİ','Kameralar','Tahmin & AI','Sensör haritası']
+ // Harita menüde ilk sırada; sayfa numaraları diğer ekranlarda sabit kalır.
+ const menu=[MAP_PAGE,0,1,2,3,4,5,6,7]
  const showAuth=canLive&&mode==='live'&&auth.checked&&!auth.authenticated
 
  function openChart(title,choice=''){
@@ -230,7 +236,7 @@ function App(){
   onDemo:()=>setMode('sim')
  }),
  h('aside',null,h('div',{className:'institute'},h('img',{className:'logoColor',src:'ute-logo.png',alt:'Gebze Teknik Üniversitesi Ulaşım Teknolojileri Enstitüsü'}),h('img',{className:'logoWhite',src:'ute-logo-beyaz.png',alt:'Gebze Teknik Üniversitesi Ulaşım Teknolojileri Enstitüsü'})),h('header',null,h('div',{className:'brand'},icon('M2 15L8 4l5 9 4-7 5 9M2 20q5-4 10-1t10-1',29),h('div',null,'Akıllı Kampüs ',h('small',null,'izleme arayüzü'))),h('span',null,'Gebze İstasyonu')),
- h('nav',null,labels.map((t,i)=>h('button',{key:t,'aria-current':i===page?'page':undefined,onClick:()=>go(i,hours)},icon(names[i],19),t))),
+ h('nav',null,menu.map(i=>h('button',{key:i,'aria-current':i===page?'page':undefined,onClick:()=>go(i,hours)},icon(names[i],19),labels[i]))),
  h('footer',null,h('b',null,'Proje Ekibi'),h('ul',null,team.map(([name,unit])=>h('li',{key:name},name,h('small',null,unit)))),auth.authenticated&&h('small',{className:'session'},'Oturum: '+auth.username))),
  h('main',null,h('div',{className:'row hero'},h('h1',null,titles[page]),
  h('div',{className:'row actions'},
@@ -243,12 +249,12 @@ function App(){
   h('span',{className:badgeInfo.cls,title:badgeInfo.title},badgeInfo.text),
   h('span',null,stamp(data.times[0]??(end-hours*3600000))+' – '+stamp(data.end)+' · İstanbul'),
   h('span',{className:'granularity'},' / '+{1:'5 dk',12:'1 sa',48:'4 sa'}[data.stride])),
- h(SelectBar,{items:periods.map(p=>p[1]),choice:periods.findIndex(p=>p[0]===hours),change:i=>go(page,periods[i][0])})),
+ page!==MAP_PAGE&&h(SelectBar,{items:periods.map(p=>p[1]),choice:periods.findIndex(p=>p[0]===hours),change:i=>go(page,periods[i][0])})),
  mode==='live'&&canLive&&auth.authenticated&&liveState.errors.length>0&&h('div',{className:'notice'},
   h('b',null,'API bağlantı uyarısı'),
   '  ·  '+liveState.errors.join('  |  ')),
- h(View,{key:page,page,data,openChart}),
- h('footer',null,'Gebze İstasyonu · '+(mode==='live'&&canLive?'Canlı REST API':'Simülasyon')+' · '+(page===6?'Geçişler her aralık için toplanır.':page===2?'Olay kuralları henüz canlı kaynağa bağlanmadı.':'Her zaman aralığının son örneği gösterilir.'))))
+ h(View,{key:page,page,data,openChart,openPage:p=>go(p,hours)}),
+ h('footer',null,'Gebze İstasyonu · '+(mode==='live'&&canLive?'Canlı REST API':'Simülasyon')+' · '+(page===MAP_PAGE?'Noktaya basınca son değerler açılır.':page===6?'Geçişler her aralık için toplanır.':page===2?'Olay kuralları henüz canlı kaynağa bağlanmadı.':'Her zaman aralığının son örneği gösterilir.'))))
 }
 const team=[
  ['Arş. Gör. Tansu ÇETİN','Ulaşım Teknolojileri Enstitüsü'],

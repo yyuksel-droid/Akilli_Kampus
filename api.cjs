@@ -94,7 +94,7 @@ async function proxyMl(req, res, remotePath, method = 'GET', bodyObj = null) {
 
 const STATIC_FILES = new Set([
   'index.html', 'Station.js', 'Info.js', 'LiveData.js', 'Movement.js', 'Weather.js',
-  'Forecast.js', 'panels.css', 'Panels.js', 'react.js', 'react-dom.js', 'ute-logo.png', 'ute-logo-beyaz.png'
+  'Forecast.js', 'leaflet.js', 'leaflet.css', 'SensorLocations.js', 'SensorMap.js', 'panels.css', 'Panels.js', 'react.js', 'react-dom.js', 'ute-logo.png', 'ute-logo-beyaz.png'
 ])
 
 const memo = new Map()

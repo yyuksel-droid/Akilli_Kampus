@@ -4,8 +4,8 @@ const ctx={URLSearchParams,innerHeight:720,location:{hash:''},document:{document
 ctx.window=ctx
 ctx.self=ctx
 vm.createContext(ctx)
-const html=fs.readFileSync(__dirname+'/index.html','utf8').replace('<link rel="stylesheet" href="panels.css">',()=>'<style>'+fs.readFileSync(__dirname+'/panels.css','utf8')+'</style>').replace(/<script src="([\w-]+.js)"><\/script>/g,(_,file)=>'<script>'+fs.readFileSync(__dirname+'/'+file,'utf8')+'</script>')
-for(const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g))if(!match[1].includes("rendererPackageName"))vm.runInContext(match[1],ctx)
+const html=fs.readFileSync(__dirname+'/index.html','utf8').replace(/<link rel="stylesheet" href="([\w-]+\.css)">/g,(_,file)=>'<style>'+fs.readFileSync(__dirname+'/'+file,'utf8')+'</style>').replace(/<script src="([\w-]+.js)"><\/script>/g,(_,file)=>'<script>'+fs.readFileSync(__dirname+'/'+file,'utf8')+'</script>')
+for(const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g))if(!/rendererPackageName|Vladimir Agafonkin/.test(match[1]))vm.runInContext(match[1],ctx)
 const assert=require('node:assert/strict')
 const run=s=>vm.runInContext(s,ctx)
 assert.equal(ctx.document.documentElement.dataset.theme,'light')
@@ -121,9 +121,9 @@ for(const [hours,,stride] of run('periods')){
   plots=0
   const text=render(app)
   assert.ok(text.includes('Siyah tema'))
-  assert.ok(text.includes('Simülasyon')&&text.includes(run('titles['+i+']'))&&(i===7?text.includes('Öz-eğitimli'):plots>0),'Missing page '+i)
+  assert.ok(text.includes('Simülasyon')&&text.includes(run('titles['+i+']'))&&(i===7?text.includes('Öz-eğitimli'):i===8?text.includes('Konumu girilmemiş')||text.includes('Sensörler'):plots>0),'Missing page '+i)
   assert.doesNotMatch(text,/NaN|Infinity|undefined/)
-  if(i===7)continue
+  if(i>=7)continue
   assert.equal(windows.length,plots)
   for(const url of hours===6?windows.slice():windows.slice(0,1)){
    ctx.location.hash=url
@@ -151,6 +151,8 @@ const forecast={ready:true,trainedAt:end,lastObserved:{temp:end},totalSamples:72
  series:{temp:[1,2,3].map(i=>({timestamp:end+i*3600000,value:i,lower:i-1,upper:i+1}))}}
 R.useState=initial=>initial?.syncMsg===''?[{...initial,loading:false,data:forecast},()=>{}]:useState(initial)
 try{
+ ctx.location.hash='#'+encodeURI(tabs[7]+'|24')
+ render(run('App()'))
  const screen=render(run('Forecast()'))
  const forecastRoute=windows.at(-1)
  assert.equal(new URLSearchParams(forecastRoute.split('?')[1]).get('choice'),'temp:24')
@@ -163,5 +165,14 @@ try{
 }finally{
  R.useState=useState
 }
+ctx.location.hash=''
+assert.match(render(run('App()')),/Sensör haritası.*Sensörler/s,'Açılış sayfası harita olmalı')
+for(const s of run('sensorLocations')){
+ assert.ok(run('sensorKinds')[s.kind],s.name)
+ for(const [,key] of s.values||[])assert.ok(scope.data[key],s.name+' / '+key)
+ assert.ok(s.lat===null&&s.lon===null||s.lat>40.7&&s.lat<40.9&&s.lon>29.2&&s.lon<29.5,s.name+' konumu Gebze dışında')
+}
+assert.equal(new Set(run('sensorLocations').map(s=>s.name)).size,run('sensorLocations').length)
+assert.deepEqual(Array.from(run("sensorLocations.filter(s=>s.kind==='camera').map(s=>s.name)")),Array.from(run('sites')))
 fs.writeFileSync(__dirname+'/../Tansu.html',html)
 
