@@ -667,7 +667,7 @@ function start(options = {}) {
       return
     }
 
-    if (['/api/weather', '/api/air-quality', '/api/movement', '/api/lighting'].includes(url.pathname)) {
+    if (['/api/weather', '/api/air-quality', '/api/movement', '/api/lighting', '/api/lighting/info'].includes(url.pathname)) {
       if (!getSession(req)) {
         sendJson(res, 401, { error: 'Oturum açmanız gerekiyor.' })
         return
@@ -684,6 +684,9 @@ function start(options = {}) {
           sendJson(res, 200, await cached(`air:${hours}`, () => queryAirQuality(hours)))
         } else if (url.pathname === '/api/movement') {
           sendJson(res, 200, await cached(`vision:${hours}`, () => queryGenericBucket(BUCKETS.vision, hours)))
+        } else if (url.pathname === '/api/lighting/info') {
+          const info = await cached('lightingInfo:' + hours, () => queryGenericBucket(BUCKETS.lightingInfo, hours))
+          sendJson(res, 200, info)
         } else if (url.pathname === '/api/lighting') {
           const [info, power] = await Promise.all([
             cached(`lightingInfo:${hours}`, () => queryGenericBucket(BUCKETS.lightingInfo, hours)),

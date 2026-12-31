@@ -10,8 +10,9 @@ const {trainModel, LATEST_MODEL_PATH} = require('../docker-ai-server/train.cjs')
 const {generateForecast, getModelStatus} = require('../docker-ai-server/forecast.cjs')
 
 test('Yetersiz ölçüm geçerli modeli ezmez, eski tahmin yayımlanmaz', () => {
+  const end = Date.now()
   const records = Array.from({length:72}, (_, i) => ({
-    timestamp:new Date(Date.now() - (71-i)*3600000).toISOString(),
+    timestamp:new Date(end - (71-i)*3600000).toISOString(),
     temp:15 + Math.sin(i)
   }))
   const train = rows => trainModel({records:rows,source:'live'})
