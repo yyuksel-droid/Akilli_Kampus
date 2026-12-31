@@ -120,6 +120,12 @@ for(const [hours,,stride] of run('periods')){
   const app=run('App()')
   plots=0
   const text=render(app)
+  if(i===run('MAP_PAGE')){
+   assert.equal(scope.data.hours,6)
+   assert.equal(scope.data.stride,1)
+   assert.equal(scope.data.walk0.at(-1),scope.data.rows.at(-1).walk0)
+   assert.match(text,/Son 6 saat/)
+  }else assert.equal(scope.data.hours,hours)
   assert.ok(text.includes('Siyah tema'))
   assert.ok(text.includes('Simülasyon')&&text.includes(run('titles['+i+']'))&&(i===7?text.includes('Öz-eğitimli'):i===8?text.includes('Konumu girilmemiş')||text.includes('Sensörler'):plots>0),'Missing page '+i)
   assert.doesNotMatch(text,/NaN|Infinity|undefined/)

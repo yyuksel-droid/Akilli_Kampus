@@ -104,11 +104,15 @@ function App(){
   return index<0?MAP_PAGE:index
  })
  const [hours,change]=React.useState(periods.some(p=>p[0]===+hash[1])?+hash[1]:24)
+ const isMap=page===MAP_PAGE
+ const dataHours=isMap?MAP_HOURS:hours
  const [mode,setMode]=React.useState(canLive&&params.get('mode')!=='sim'?'live':'sim')
  const [wall,setWall]=React.useState(false)
  const [end,update]=React.useState(()=>Math.floor(Date.now()/step)*step)
  const [auth,setAuth]=React.useState({checked:!canLive,configured:false,authenticated:false,hasToken:false,username:null,apiUrl:'',apiMode:'flux'})
- const [liveState,setLive]=React.useState({status:'idle',payload:null,errors:[],updatedAt:null})
+ const [result,setLive]=React.useState(null)
+ // Önceki ekranın farklı çözünürlükteki yanıtını yeni istek sürerken gösterme.
+ const liveState=result?.hours===dataHours&&result.isMap===isMap?result:{status:'loading',payload:null,errors:[]}
 
  React.useEffect(()=>{
   const timer=setInterval(()=>update(Math.floor(Date.now()/step)*step),15000)
@@ -133,7 +137,7 @@ function App(){
   if(mode!=='live'||!canLive||!auth.authenticated||(detached&&page===7))return
   let timer
   const controller=new AbortController()
-  async function fetchSource(path,range=hours){
+  async function fetchSource(path,range=dataHours){
    const r=await fetch(path+'?hours='+range,{signal:controller.signal})
    const json=await r.json().catch(()=>({}))
    if(r.status===401){
@@ -144,12 +148,12 @@ function App(){
    return json
   }
   async function load(){
-   setLive(prev=>({...prev,status:prev.payload?'refreshing':'loading'}))
+   setLive(prev=>prev?.hours===dataHours&&prev.isMap===isMap?{...prev,status:'refreshing'}:null)
    const [w,a,m,fixed]=await Promise.allSettled([
     !detached||page===0||page===4?fetchSource('/api/weather'):null,
     !detached||[1,2,3,4,5].includes(page)?fetchSource('/api/air-quality'):null,
     !detached||page===6?fetchSource('/api/movement'):null,
-    detached||hours===24?null:fetchSource('/api/movement',24)
+    detached||isMap||dataHours===24?null:fetchSource('/api/movement',24)
    ])
    if(controller.signal.aborted)return
    const errors=[]
@@ -158,13 +162,14 @@ function App(){
    if(m.status==='rejected')errors.push('Kamera: '+m.reason.message)
    if(fixed.status==='rejected')errors.push('Sabit dönemler: '+fixed.reason.message)
    const payload={
-    fixed:hours===24?m.value:fixed.value,
+    fixed:dataHours===24?m.value:fixed.value,
     weather:w.status==='fulfilled'?w.value:null,
     air:a.status==='fulfilled'?a.value:null,
     movement:m.status==='fulfilled'?m.value:null
    }
    const hasAny=Boolean(payload.weather||payload.air||payload.movement)
    setLive({
+    hours:dataHours,isMap,
     status:hasAny?(errors.length?'partial':'ok'):'error',
     payload,
     errors,
@@ -176,19 +181,19 @@ function App(){
   function stop(){clearTimeout(timer);controller.abort()}
   window.addEventListener('pagehide',stop)
   return ()=>{window.removeEventListener('pagehide',stop);stop()}
- },[hours,mode,canLive,auth.authenticated])
+ },[dataHours,isMap,mode,canLive,auth.authenticated])
 
  async function logout(){
   await fetch('/api/logout',{method:'POST'}).catch(()=>{})
   setAuth(prev=>({...prev,authenticated:false,username:null}))
-  setLive({status:'idle',payload:null,errors:[],updatedAt:null})
+  setLive(null)
  }
 
  const data=React.useMemo(()=>
   mode==='live'&&canLive&&auth.authenticated
-   ?buildLiveData(hours,end,liveState.payload)
-   :simulation(hours,end)
- ,[hours,end,mode,canLive,auth.authenticated,liveState.payload])
+   ?buildLiveData(dataHours,end,liveState.payload,{preserveTimes:isMap})
+   :simulation(dataHours,end)
+ ,[dataHours,isMap,end,mode,canLive,auth.authenticated,liveState.payload])
 
  const badgeInfo=mode!=='live'||!canLive
   ?{cls:'badge',text:'Simülasyon',title:'Örnek veriler · Canlı ölçüm içermez'}
@@ -247,7 +252,7 @@ function App(){
   h('button',{onClick:()=>window.open(route(page,hours),'_blank','width=1140,height=780')},icon('M14 4h6v6M20 4L10 14M10 5H4v15h15v-6'),'Ayrı pencere'))),
  h('div',{className:'row toolbar'},h('div',{className:'meta'},
   h('span',{className:badgeInfo.cls,title:badgeInfo.title},badgeInfo.text),
-  h('span',null,stamp(data.times[0]??(end-hours*3600000))+' – '+stamp(data.end)+' · İstanbul'),
+  h('span',null,isMap?'Son '+MAP_HOURS+' saat · İstanbul':stamp(data.times[0]??(end-hours*3600000))+' – '+stamp(data.end)+' · İstanbul'),
   h('span',{className:'granularity'},' / '+{1:'5 dk',12:'1 sa',48:'4 sa'}[data.stride])),
  page!==MAP_PAGE&&h(SelectBar,{items:periods.map(p=>p[1]),choice:periods.findIndex(p=>p[0]===hours),change:i=>go(page,periods[i][0])})),
  mode==='live'&&canLive&&auth.authenticated&&liveState.errors.length>0&&h('div',{className:'notice'},

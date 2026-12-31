@@ -42,8 +42,12 @@ function alignSeries(points, times, strideMs, scale = 1) {
   return out
 }
 
-function collectLiveTimes(hours, end, stride, weather, air, movement) {
-  const strideMs = stride * step
+function visionTime(record) {
+  const time = record._time ?? record.time
+  return typeof time === 'number' ? time : Date.parse(time)
+}
+
+function collectLiveTimes(hours, end, stride, weather, air, movement, strideMs) {
   const set = new Set()
   const add = pts => {
     if (!Array.isArray(pts)) return
@@ -65,15 +69,16 @@ function collectLiveTimes(hours, end, stride, weather, air, movement) {
   }
   if (Array.isArray(movement?.records)) {
     for (const r of movement.records) {
-      const t = Date.parse(r._time || r.time)
+      const t = visionTime(r)
       if (Number.isFinite(t)) set.add(Math.round(t / strideMs) * strideMs)
     }
   }
   if (set.size > 0) return Array.from(set).sort((a, b) => a - b)
 
   const count = Math.max(1, Math.floor((12 * hours) / stride))
-  const start = Math.round((end - (count - 1) * strideMs) / strideMs) * strideMs
-  return Array.from({ length: count }, (_, i) => start + i * strideMs)
+  const interval = stride * step
+  const start = Math.round((end - (count - 1) * interval) / interval) * interval
+  return Array.from({ length: count }, (_, i) => start + i * interval)
 }
 
 function mapVisionRecords(records, times, strideMs) {
@@ -87,8 +92,7 @@ function mapVisionRecords(records, times, strideMs) {
 
   const idxByTime = new Map(times.map((t, i) => [t, i]))
   for (const r of records) {
-    const rawTime = r._time || r.time
-    const t = typeof rawTime === 'number' ? rawTime : Date.parse(rawTime)
+    const t = visionTime(r)
     const raw = r._value ?? r.value
     if (raw == null || String(raw).trim() === '') continue
     const val = Number(raw)
@@ -115,14 +119,15 @@ function mapVisionRecords(records, times, strideMs) {
   return out
 }
 
-function buildLiveData(hours, end, payload) {
+function buildLiveData(hours, end, payload, { preserveTimes = false } = {}) {
   const stride = periods.find(p => p[0] === hours)?.[2] || 1
-  const strideMs = stride * step
+  // Haritada her alanın kendi API zamanı gösterilir. Grafikler ortak aralığa yuvarlanır.
+  const strideMs = preserveTimes ? 1 : stride * step
   const weather = payload?.weather || null
   const air = payload?.air || null
   const movement = payload?.movement || null
 
-  const times = collectLiveTimes(hours, end, stride, weather, air, movement)
+  const times = collectLiveTimes(hours, end, stride, weather, air, movement, strideMs)
   const data = {
     times,
     hours,

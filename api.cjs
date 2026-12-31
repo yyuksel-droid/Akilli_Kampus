@@ -326,6 +326,8 @@ function sortSeriesMap(data) {
 }
 
 function pushPoint(bucketObj, key, rawTime, rawValue) {
+  // Boş ölçüm sıfıra dönüşüp son geçerli kaydın yerini almamalı.
+  if (typeof rawValue !== 'number' && (typeof rawValue !== 'string' || !rawValue.trim())) return
   const time = typeof rawTime === 'number' ? rawTime : Date.parse(rawTime)
   const value = Number(rawValue)
   if (key && Number.isFinite(time) && Number.isFinite(value)) {

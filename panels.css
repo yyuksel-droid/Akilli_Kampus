@@ -178,6 +178,7 @@ dialog.infoSheet::backdrop{background:#05233617}
 .sensorPin span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;border:2px solid #fff;color:#fff;font:700 14px "Segoe UI",Arial,sans-serif;box-shadow:0 1px 5px #0007}
 .sensorPopup{display:grid;gap:5px;min-width:170px;font:14px "Segoe UI",Arial,sans-serif}
 .sensorPopup dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;margin:5px 0}.sensorPopup dd{margin:0;font-weight:650}
+.sensorPopup time{display:block;color:var(--dim);font-size:.86em;font-weight:400;white-space:nowrap}
 .sensorPopup button{margin-top:4px}
 .leaflet-container a{color:#1a56b0}
 [data-theme=dark] .mapFrame{background:#15191e}

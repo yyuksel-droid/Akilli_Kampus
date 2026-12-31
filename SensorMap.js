@@ -1,21 +1,56 @@
 // Sensör haritası: konumlar SensorLocations.js dosyasından, son değerler ortak veri akışından gelir.
 const MAP_PAGE=8
+const MAP_HOURS=6
 const mapCenter=[40.8073,29.3625]
 const hasLocation=s=>Number.isFinite(s.lat)&&Number.isFinite(s.lon)
-const lastValid=a=>a?.findLast(Number.isFinite)
+function latestMapReading(data,key,now){
+ const start=now-MAP_HOURS*3600000
+ const i=data[key]?.findLastIndex((v,i)=>Number.isFinite(v)&&data.times[i]>=start&&data.times[i]<=now)
+ if(i>=0)return {value:data[key][i],time:data.times[i]}
+}
 function sensorPopup(sensor,data,openPage){
  const el=(tag,text,parent)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;parent?.append(n);return n}
  const box=el('div');box.className='sensorPopup'
  el('b',sensor.name,box)
  el('small',sensorKinds[sensor.kind].label,box)
  if(sensor.values?.length){
-  const list=el('dl',null,box)
-  for(const [name,key,unit,digits] of sensor.values){const value=lastValid(data[key]);el('dt',name,list);el('dd',Number.isFinite(value)?(fmt(value,digits)+' '+unit).trim():'Veri yok',list)}
+  const list=el('dl',null,box),now=Date.now()
+  for(const [name,key,unit,digits] of sensor.values){
+   const reading=latestMapReading(data,key,now)
+   el('dt',name,list)
+   const cell=el('dd',reading?(fmt(reading.value,digits)+' '+unit).trim():'Veri yok',list)
+   if(reading)el('time',stamp(reading.time),cell).dateTime=new Date(reading.time).toISOString()
+  }
+  el('small','Son '+MAP_HOURS+' saat · 5 dk · İstanbul',box)
   if(!data.live)el('small','Simülasyon değerleri',box)
  }
  const page=sensorKinds[sensor.kind].page
  if(page!=null){const b=el('button',titles[page]+' ekranını aç',box);b.type='button';b.onclick=()=>openPage(page)}
  return box
+}
+function watchMapTiles(map,tiles,setOffline){
+ // Leaflet, ekran dışındaki kareleri de önbellekte tutar.
+ const failed=new Map()
+ function check(){
+  const view=map.getPixelBounds(),size=tiles.getTileSize()
+  for(const coords of failed.values()){
+   if(coords.z!==map.getZoom())continue
+   const corner=coords.scaleBy(size)
+   if(view.overlaps([corner,corner.add(size)]))return setOffline(true)
+  }
+  if(!tiles.isLoading())setOffline(false)
+ }
+ function error({tile,coords}){failed.set(tile,coords);check()}
+ function forget({tile}){failed.delete(tile)}
+ function retry(){tiles.redraw()}
+ tiles.on('tileerror',error).on('tileunload tileabort tileload',forget).on('load',check)
+ map.on('moveend',check)
+ window.addEventListener('online',retry)
+ return ()=>{
+  window.removeEventListener('online',retry)
+  map.off('moveend',check)
+  tiles.off('tileerror',error).off('tileunload tileabort tileload',forget).off('load',check)
+ }
 }
 function SensorMap({data,openPage}){
  const frame=React.useRef(null),map=React.useRef(null),markers=React.useRef(new Map()),current=React.useRef(null)
@@ -26,9 +61,9 @@ function SensorMap({data,openPage}){
   const m=map.current=L.map(frame.current,{zoomControl:false,maxZoom:19})
   L.control.zoom({zoomInTitle:'Yakınlaştır',zoomOutTitle:'Uzaklaştır'}).addTo(m)
   m.attributionControl.setPrefix(false)
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
-   attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> katkıda bulunanlar'})
-   .on('tileerror',()=>setOffline(true)).on('tileload',()=>setOffline(false)).addTo(m)
+  const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
+   attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> katkıda bulunanlar'}).addTo(m)
+  const stopWatching=watchMapTiles(m,tiles,setOffline)
   for(const s of placed){
    const kind=sensorKinds[s.kind]
    const pin=document.createElement('span')
@@ -44,7 +79,7 @@ function SensorMap({data,openPage}){
   m.on('contextmenu',e=>L.popup().setLatLng(e.latlng).setContent('Enlem, boylam: <b>'+e.latlng.lat.toFixed(6)+', '+e.latlng.lng.toFixed(6)+'</b>').openOn(m))
   const observer=new ResizeObserver(()=>m.invalidateSize())
   observer.observe(frame.current)
-  return ()=>{observer.disconnect();m.remove();markers.current.clear()}
+  return ()=>{observer.disconnect();stopWatching();m.remove();markers.current.clear()}
  },[])
  React.useEffect(()=>{markers.current.forEach(m=>{if(m.isPopupOpen())m.getPopup().update()})},[data])
  function show(s){
