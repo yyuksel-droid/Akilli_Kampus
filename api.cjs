@@ -94,7 +94,7 @@ async function proxyMl(req, res, remotePath, method = 'GET', bodyObj = null) {
 
 const STATIC_FILES = new Set([
   'index.html', 'Station.js', 'Info.js', 'LiveData.js', 'Movement.js', 'Weather.js',
-  'Forecast.js', 'panels.css', 'Panels.js', 'react.js', 'react-dom.js', 'ute-logo.png', 'ute-logo-beyaz.png'
+  'Forecast.js', 'leaflet.js', 'leaflet.css', 'SensorLocations.js', 'SensorMap.js', 'panels.css', 'Panels.js', 'react.js', 'react-dom.js', 'ute-logo.png', 'ute-logo-beyaz.png'
 ])
 
 const memo = new Map()
@@ -326,6 +326,8 @@ function sortSeriesMap(data) {
 }
 
 function pushPoint(bucketObj, key, rawTime, rawValue) {
+  // Boş ölçüm sıfıra dönüşüp son geçerli kaydın yerini almamalı.
+  if (typeof rawValue !== 'number' && (typeof rawValue !== 'string' || !rawValue.trim())) return
   const time = typeof rawTime === 'number' ? rawTime : Date.parse(rawTime)
   const value = Number(rawValue)
   if (key && Number.isFinite(time) && Number.isFinite(value)) {

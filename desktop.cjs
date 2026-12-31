@@ -1,6 +1,6 @@
 const path = require('node:path')
 const fs = require('node:fs')
-const {app, BrowserWindow, session, ipcMain} = require('electron')
+const {app, BrowserWindow, session, ipcMain, shell} = require('electron')
 const {productName} = require('./package.json')
 app.setName(productName)
 let entry
@@ -44,6 +44,8 @@ function createPanel(hash = '') {
   panel.webContents.setWindowOpenHandler(({url}) => {
     if (url === entry || url.startsWith(entry + '#')) {
       createPanel(new URL(url).hash)
+    } else if (url === 'https://www.openstreetmap.org/copyright') {
+      shell.openExternal(url)
     }
     return {action: 'deny'}
   })

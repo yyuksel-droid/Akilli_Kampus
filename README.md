@@ -13,7 +13,8 @@ Sistem iki bağımsız bileşenden oluşur:
 
 ## Özellikler
 
-- **8 İzleme Sekmesi:**
+- **9 İzleme Sekmesi:**
+  - **Sensör Haritası (açılış sayfası):** Noktaya basınca her ölçümün son 6 saatteki son geçerli değeri ve İstanbul saati görünür. Harita diğer sekmelerin süre seçiminden bağımsız olarak 5 dakikalık verileri kullanır. Yeni sensörler `SensorLocations.js` dosyasına eklenir. OpenStreetMap zemini internet bağlantısı geri geldiğinde otomatik yenilenir.
   - **Meteoroloji:** Sıcaklık, nem, basınç, rüzgâr, yağış, ışık ve türetilmiş atmosferik değerler
   - **Partikül Madde:** PM1.0, PM2.5, PM10 ve TSP takibi
   - **Hava Olayları:** Gruplandırılmış atmosferik olay ve durum panelleri

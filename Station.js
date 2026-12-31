@@ -12,10 +12,10 @@ function matrix(title,columns,rows,metadata={}){
 }
 
 const h=React.createElement
-const tabs=['Meteoroloji','Partikül Madde','Alarm Durumları / Hava Olayları','Gazlar','Ham Değerler ve Birim Dönüşümleri','Hava Kalitesi İndeksi (Ulusal HKİ)','Kameralar','Tahmin & AI']
-const titles=['Meteoroloji','Partikül madde','Hava olayları','Gazlar','Ham değerler ve birim dönüşümleri','Ulusal hava kalitesi indeksi','Kameralar','Tahmin ve yapay zeka']
+const tabs=['Meteoroloji','Partikül Madde','Alarm Durumları / Hava Olayları','Gazlar','Ham Değerler ve Birim Dönüşümleri','Hava Kalitesi İndeksi (Ulusal HKİ)','Kameralar','Tahmin & AI','Sensör Haritası']
+const titles=['Meteoroloji','Partikül madde','Hava olayları','Gazlar','Ham değerler ve birim dönüşümleri','Ulusal hava kalitesi indeksi','Kameralar','Tahmin ve yapay zeka','Sensör haritası']
 const colors=Array.from({length:6},(_,i)=>'var(--series'+i+')')
-const names=['M4 16a4 4 0 0 1 0-8 6 6 0 0 1 12 0 4 4 0 1 1 1 8H4M8 19l-1 2m6-2-1 2m6-2-1 2','M9 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 14a5 5 0 1 1-10 0 5 5 0 1 1 10 0M7 18a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0M16 4h.5','M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3zM10 20q2 3 4 0','M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h4a3 3 0 1 1-3 3','M9 3h6M10 3v7l-6 10h16l-6-10V3M8 14h8','M4 18a10 10 0 1 1 16 0ZM12 14l5-6M6 11h1M12 6v1','M3 6h12v12H3zM15 10l6-3v10l-6-3','M3 17l5-5 4 4 6-7 3 3M17 9h4v4']
+const names=['M4 16a4 4 0 0 1 0-8 6 6 0 0 1 12 0 4 4 0 1 1 1 8H4M8 19l-1 2m6-2-1 2m6-2-1 2','M9 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 14a5 5 0 1 1-10 0 5 5 0 1 1 10 0M7 18a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0M16 4h.5','M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3zM10 20q2 3 4 0','M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h4a3 3 0 1 1-3 3','M9 3h6M10 3v7l-6 10h16l-6-10V3M8 14h8','M4 18a10 10 0 1 1 16 0ZM12 14l5-6M6 11h1M12 6v1','M3 6h12v12H3zM15 10l6-3v10l-6-3','M3 17l5-5 4 4 6-7 3 3M17 9h4v4','M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12ZM14.5 9a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0']
 function icon(d,size=18){return h('svg',{width:size,height:size,viewBox:'0 0 24 24','aria-hidden':true,fill:'none',stroke:'currentColor',strokeWidth:1.7,strokeLinecap:'round',strokeLinejoin:'round'},h('path',{d}))}
 const periods=[[1,'1 sa',1],[6,'6 sa',1],[24,'24 sa',1],[168,'7 gün',12],[720,'30 gün',48]]
 const step=300000
